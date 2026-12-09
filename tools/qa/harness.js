@@ -1,0 +1,306 @@
+/*
+ * Test harness for the single-file app.
+ *
+ * It extracts the app's inline script straight out of index.html, cuts the boot block
+ * (that one needs a real DOM) and runs the rest inside a vm context with a small DOM
+ * stub. The JavaScript under test is therefore the shipped JavaScript - never a
+ * Python re-implementation that could drift away from it.
+ *
+ * Protocol: one JSON command per stdin line, one JSON reply per stdout line.
+ * console output is pushed to stderr so stdout stays a clean protocol channel.
+ */
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const readline = require("readline");
+
+const appPath = process.argv[2];
+if (!appPath) {
+  process.stderr.write("usage: node harness.js <path to index.html>\n");
+  process.exit(2);
+}
+
+function fail(message) {
+  process.stderr.write("harness: " + message + "\n");
+  process.exit(2);
+}
+
+/* ---- extract the app script ---------------------------------------------- */
+
+const html = fs.readFileSync(appPath, "utf8");
+const blocks = [];
+const scriptRe = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g;
+let match;
+while ((match = scriptRe.exec(html))) { blocks.push(match[1]); }
+
+const main = blocks.find(function (block) {
+  return block.indexOf("function normalizeAnswer") !== -1 &&
+    block.indexOf("indexWordBank()") !== -1;
+});
+if (!main) { fail("could not find the app script in " + appPath); }
+
+const openMarker = "(function () {";
+const closeMarker = "})();";
+const openIdx = main.indexOf(openMarker);
+const closeIdx = main.lastIndexOf(closeMarker);
+if (openIdx === -1 || closeIdx === -1) { fail("could not locate the app IIFE"); }
+
+let body = main.slice(openIdx + openMarker.length, closeIdx);
+
+const bootMarker = "/* ================= Boot ================= */";
+const bootIdx = body.indexOf(bootMarker);
+if (bootIdx === -1) { fail("could not locate the boot block"); }
+body = body.slice(0, bootIdx);
+
+/* The boot block is the only part that needs a real document. Everything above it
+   is either pure logic or a top-level listener registration we stub out. */
+const exportsBlock = [
+  "",
+  "  return {",
+  "    normalizeAnswer: normalizeAnswer,",
+  "    expandContractions: expandContractions,",
+  "    isAnswerCorrect: isAnswerCorrect,",
+  "    mistakeKey: mistakeKey,",
+  "    questionKey: questionKey,",
+  "    quizPlan: quizPlan,",
+  "    buildQuizQuestions: buildQuizQuestions,",
+  "    wordDatabase: wordDatabase,",
+  "    questionIndex: questionIndex,",
+  "    lookupQuestion: lookupQuestion,",
+  "    buildEmojiOptions: buildEmojiOptions,",
+  "    setState: function (next) { state = next; },",
+  "    getState: function () { return state; },",
+  "    MAX_AGE: MAX_AGE",
+  "  };",
+  ""
+].join("\n");
+
+const source = "globalThis.__els = (function () {" + body + exportsBlock + closeMarker;
+
+/* ---- DOM stub ----------------------------------------------------------- */
+
+function stubElement() {
+  return {
+    style: {},
+    dataset: {},
+    classList: { add: function () {}, remove: function () {}, toggle: function () {} },
+    setAttribute: function () {},
+    getAttribute: function () { return null; },
+    removeAttribute: function () {},
+    appendChild: function () {},
+    removeChild: function () {},
+    addEventListener: function () {},
+    removeEventListener: function () {},
+    focus: function () {},
+    hidden: false,
+    textContent: "",
+    innerHTML: "",
+    value: ""
+  };
+}
+
+const sandbox = {
+  console: {
+    log: function () { process.stderr.write(Array.prototype.join.call(arguments, " ") + "\n"); },
+    warn: function () { process.stderr.write(Array.prototype.join.call(arguments, " ") + "\n"); },
+    error: function () { process.stderr.write(Array.prototype.join.call(arguments, " ") + "\n"); }
+  },
+  document: {
+    addEventListener: function () {},
+    removeEventListener: function () {},
+    querySelector: function () { return null; },
+    querySelectorAll: function () { return []; },
+    getElementById: function () { return null; },
+    createElement: stubElement,
+    createDocumentFragment: stubElement,
+    documentElement: {
+      setAttribute: function () {},
+      getAttribute: function () { return null; },
+      removeAttribute: function () {},
+      style: {}
+    },
+    body: stubElement()
+  },
+  window: {
+    addEventListener: function () {},
+    removeEventListener: function () {},
+    matchMedia: function () { return { matches: false, addEventListener: function () {} }; },
+    location: { href: "file:///index.html" },
+    navigator: { onLine: true }
+  },
+  navigator: { onLine: true },
+  localStorage: {
+    getItem: function () { return null; },
+    setItem: function () {},
+    removeItem: function () {}
+  },
+  setTimeout: setTimeout,
+  clearTimeout: clearTimeout,
+  setInterval: setInterval,
+  clearInterval: clearInterval
+};
+sandbox.globalThis = sandbox;
+sandbox.self = sandbox;
+
+vm.createContext(sandbox);
+vm.runInContext(source, sandbox, { filename: "els-app.js" });
+
+const app = sandbox.__els;
+if (!app) { fail("the app script did not export its internals"); }
+
+/* ---- helpers ------------------------------------------------------------ */
+
+/* Where does each question live? The paper draws review questions from younger
+   pools, so a paper at age 13 may contain a spelling question from age 7. */
+function sourceAgeMap() {
+  const map = {};
+  Object.keys(app.wordDatabase).forEach(function (age) {
+    app.wordDatabase[age].forEach(function (question) {
+      const key = app.questionKey(question);
+      if (!Object.prototype.hasOwnProperty.call(map, key)) { map[key] = Number(age); }
+    });
+  });
+  return map;
+}
+
+function summarize(question, ageMap) {
+  const key = app.questionKey(question);
+  return {
+    type: question.type,
+    key: key,
+    answer: question.answer,
+    word: question.word || "",
+    zh: question.zh || "",
+    accept: question.accept || [],
+    options: question.options || [],
+    optionWords: question.optionWords || [],
+    hasAnswerInOptions: (question.options || []).indexOf(question.answer) !== -1,
+    srcAge: Object.prototype.hasOwnProperty.call(ageMap, key) ? ageMap[key] : null
+  };
+}
+
+function defaultState(age, mistakes) {
+  return {
+    currentAge: age,
+    certName: "",
+    graduated: false,
+    theme: "system",
+    mistakes: mistakes || {}
+  };
+}
+
+const commands = {
+  ping: function () { return { ok: true }; },
+
+  normalize: function (args) {
+    return { ok: (args.items || []).map(function (item) { return app.normalizeAnswer(item); }) };
+  },
+
+  expand: function (args) {
+    return { ok: (args.items || []).map(function (item) { return app.expandContractions(item); }) };
+  },
+
+  grade: function (args) {
+    return {
+      ok: (args.cases || []).map(function (item) {
+        var question = {
+          type: item.type || "spell",
+          answer: item.answer,
+          accept: item.accept || []
+        };
+        return app.isAnswerCorrect(question, item.input);
+      })
+    };
+  },
+
+  keys: function (args) {
+    return {
+      ok: (args.items || []).map(function (item) {
+        return app.mistakeKey({ type: item.type, answer: item.answer });
+      })
+    };
+  },
+
+  plan: function (args) {
+    return { ok: app.quizPlan(args.age) };
+  },
+
+  papers: function (args) {
+    const ageMap = sourceAgeMap();
+    const papers = [];
+    for (let i = 0; i < (args.count || 1); i++) {
+      app.setState(defaultState(args.age, args.mistakes));
+      const questions = app.buildQuizQuestions();
+      papers.push(questions.map(function (question) { return summarize(question, ageMap); }));
+    }
+    app.setState(null);
+    return { papers: papers };
+  },
+
+  bank: function () {
+    const levels = [];
+    Object.keys(app.wordDatabase).forEach(function (age) {
+      const entries = app.wordDatabase[age];
+      const keys = {};
+      const prompts = {};
+      let acceptTotal = 0;
+      let answerWords = 0;
+      entries.forEach(function (entry) {
+        keys[app.mistakeKey(entry)] = true;
+        const prompt = entry.type === "emoji" ? entry.word : entry.zh;
+        prompts[prompt] = (prompts[prompt] || 0) + 1;
+        acceptTotal += (entry.accept || []).length;
+        answerWords += String(entry.answer).split(/\s+/).filter(Boolean).length;
+      });
+      levels.push({
+        age: Number(age),
+        type: entries.length ? entries[0].type : null,
+        count: entries.length,
+        uniqueKeys: Object.keys(keys).length,
+        acceptTotal: acceptTotal,
+        avgAnswerWords: entries.length ? Math.round((answerWords / entries.length) * 10) / 10 : 0,
+        duplicatePrompts: Object.keys(prompts).filter(function (prompt) { return prompts[prompt] > 1; })
+      });
+    });
+    return { levels: levels, indexed: Object.keys(app.questionIndex).length };
+  },
+
+  entries: function (args) {
+    const age = args.age;
+    return {
+      ok: (app.wordDatabase[age] || []).map(function (entry) {
+        return {
+          type: entry.type,
+          word: entry.word || "",
+          zh: entry.zh || "",
+          answer: entry.answer,
+          accept: entry.accept || [],
+          options: entry.options || [],
+          optionWords: entry.optionWords || [],
+          hasAnswerInOptions: (entry.options || []).indexOf(entry.answer) !== -1
+        };
+      })
+    };
+  }
+};
+
+/* ---- protocol loop ------------------------------------------------------ */
+
+const rl = readline.createInterface({ input: process.stdin });
+rl.on("line", function (line) {
+  const text = line.trim();
+  if (!text) { return; }
+  let reply;
+  try {
+    const request = JSON.parse(text);
+    const handler = commands[request.cmd];
+    if (!handler) { throw new Error("unknown command: " + request.cmd); }
+    reply = handler(request);
+  } catch (error) {
+    reply = { error: String((error && error.message) || error) };
+  }
+  process.stdout.write(JSON.stringify(reply) + "\n");
+});
+rl.on("close", function () { process.exit(0); });

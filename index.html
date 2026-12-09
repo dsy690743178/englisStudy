@@ -1,0 +1,2894 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A single-file English learning game: practise words and sentences, take on the Challenge, and grow from age 1 to 18.">
+<title>English Life Simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23dd5730'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23fffdf7' text-anchor='middle'%3Ea%3C/text%3E%3C/svg%3E">
+<script>
+/* Set the theme before styles load so the page never flashes the wrong palette. */
+(function () {
+  var theme = "system";
+  try {
+    var raw = localStorage.getItem("els_state");
+    if (raw) {
+      var saved = JSON.parse(raw);
+      if (saved && (saved.theme === "light" || saved.theme === "dark" || saved.theme === "system")) {
+        theme = saved.theme;
+      }
+    }
+  } catch (err) { theme = "system"; }
+  document.documentElement.setAttribute("data-theme", theme);
+})();
+</script>
+<style>
+  /* ---------- Design tokens ---------- */
+  :root {
+    --bg: #f5efe3;
+    --glow-1: #ffd9b0;
+    --glow-2: #b9e7de;
+    --dot: rgba(43, 38, 29, 0.12);
+    --surface: #fffdf7;
+    --surface-2: #f6eddd;
+    --ink: #26221a;
+    --muted: #6f6656;
+    --line: #2b261d;
+    --border: #e4d8c2;
+    --accent: #dd5730;
+    --accent-soft: #fbe0d5;
+    --accent-btn: #c24721;
+    --accent-ink: #fffdf7;
+    --eyebrow: #b8451f;
+    --teal: #146b62;
+    --teal-soft: #d7f0ec;
+    --good: #256a3f;
+    --bad: #bb3a2a;
+    --gold: #a97c22;
+    --gold-ink: #876115;
+    --shadow: 0 26px 60px -30px rgba(60, 48, 28, 0.45);
+    --input-bg: #fffdf7;
+    --cert-bg: linear-gradient(150deg, #fffdf6 0%, #fbf3df 55%, #fffdf6 100%);
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #111318;
+    --glow-1: #3a2a26;
+    --glow-2: #163a38;
+    --dot: rgba(244, 239, 227, 0.08);
+    --surface: #1b1e25;
+    --surface-2: #23272f;
+    --ink: #f3eee2;
+    --muted: #a49d8d;
+    --line: #575e6b;
+    --border: #313641;
+    --accent: #ff7c55;
+    --accent-soft: #3a241e;
+    --accent-btn: #ff7c55;
+    --accent-ink: #2a140d;
+    --eyebrow: #ff7c55;
+    --teal: #5fd4c5;
+    --teal-soft: #17332f;
+    --good: #6fd394;
+    --bad: #ff8a76;
+    --gold: #e2b75a;
+    --gold-ink: #e2b75a;
+    --shadow: 0 30px 70px -35px rgba(0, 0, 0, 0.8);
+    --input-bg: #16191f;
+    --cert-bg: linear-gradient(150deg, #1d2027 0%, #242018 55%, #1d2027 100%);
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="system"] {
+      --bg: #111318;
+      --glow-1: #3a2a26;
+      --glow-2: #163a38;
+      --dot: rgba(244, 239, 227, 0.08);
+      --surface: #1b1e25;
+      --surface-2: #23272f;
+      --ink: #f3eee2;
+      --muted: #a49d8d;
+      --line: #575e6b;
+      --border: #313641;
+      --accent: #ff7c55;
+      --accent-soft: #3a241e;
+      --accent-btn: #ff7c55;
+      --accent-ink: #2a140d;
+      --eyebrow: #ff7c55;
+      --teal: #5fd4c5;
+      --teal-soft: #17332f;
+      --good: #6fd394;
+      --bad: #ff8a76;
+      --gold: #e2b75a;
+      --gold-ink: #e2b75a;
+      --shadow: 0 30px 70px -35px rgba(0, 0, 0, 0.8);
+      --input-bg: #16191f;
+      --cert-bg: linear-gradient(150deg, #1d2027 0%, #242018 55%, #1d2027 100%);
+      color-scheme: dark;
+    }
+  }
+
+  /* ---------- Base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    background-image:
+      radial-gradient(var(--dot) 1px, transparent 1px),
+      radial-gradient(900px 520px at 8% -8%, var(--glow-1), transparent 65%),
+      radial-gradient(760px 480px at 100% 108%, var(--glow-2), transparent 62%);
+    background-size: 22px 22px, auto, auto;
+    background-attachment: fixed;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  body.modal-open { overflow: hidden; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  h1, h2, h3, p { margin: 0; }
+  :focus-visible {
+    outline: 3px solid var(--teal);
+    outline-offset: 3px;
+  }
+  ::selection { background: var(--accent-btn); color: var(--accent-ink); }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    width: min(1080px, 100%);
+    margin: 0 auto;
+    padding: 22px clamp(16px, 4vw, 32px) 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; margin-right: auto; min-width: 0; }
+  .brand-mark {
+    width: 40px; height: 40px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 13px;
+    border: 2px solid var(--line);
+    background: var(--accent-btn);
+    color: var(--accent-ink);
+    font-weight: 800;
+    font-size: 1.1rem;
+    box-shadow: 0 3px 0 var(--line);
+    transform: rotate(-4deg);
+  }
+  .brand-name { font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-size: 0.95rem; }
+  .brand-sub {
+    font-size: 0.66rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); margin-top: 3px;
+  }
+  .age-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    font-weight: 800;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 0 var(--line);
+    white-space: nowrap;
+  }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.85rem;
+    line-height: 1.1;
+    box-shadow: 0 3px 0 var(--line);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    text-decoration: none;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 var(--line); }
+  .btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
+  .btn:disabled { opacity: 0.45; box-shadow: none; transform: none; }
+  .btn-primary { background: var(--accent-btn); color: var(--accent-ink); }
+  .btn-quiz { background: var(--teal-soft); color: var(--teal); }
+  .btn-soft { background: var(--surface-2); }
+  .btn-ghost { background: transparent; }
+  .btn-icon { padding: 8px 12px; font-size: 0.78rem; gap: 5px; }
+  .btn-small { padding: 6px 11px; min-height: 32px; font-size: 0.72rem; font-weight: 700; }
+  #themeLabel { min-width: 2.4em; text-align: left; }
+
+  /* ---------- Stage / card shell ---------- */
+  main.stage {
+    width: min(780px, 100%);
+    margin: 0 auto;
+    padding: clamp(8px, 2vw, 16px) clamp(14px, 4vw, 28px) 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .card {
+    position: relative;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 30px;
+    box-shadow: var(--shadow);
+    padding: clamp(22px, 4vw, 40px);
+    overflow: hidden;
+    animation: card-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 6px;
+    background: linear-gradient(90deg, var(--accent), var(--accent) 30%, var(--teal) 30%, var(--teal) 55%, var(--surface-2) 55%);
+    opacity: 0.9;
+  }
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(16px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .cover {
+    display: block;
+    width: 100%;
+    max-width: 620px;
+    margin: 0 auto 24px;
+    border-radius: 22px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    box-shadow: 0 10px 26px -18px rgba(60, 48, 28, 0.55);
+  }
+  html[data-theme="dark"] .cover { filter: brightness(0.92); }
+  .card-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 14px 18px; flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .eyebrow {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--eyebrow);
+    margin-bottom: 7px;
+  }
+  h1 {
+    font-size: clamp(1.75rem, 4.6vw, 2.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    font-weight: 850;
+  }
+  .title-soft { color: var(--muted); font-weight: 500; }
+  .status-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .status-chip::before {
+    content: "";
+    width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor;
+  }
+  .status-chip.is-ready { color: var(--good); border-color: currentColor; background: transparent; }
+  .mode-bar .status-chip { white-space: normal; line-height: 1.35; }
+  .net-chip {
+    display: inline-flex; align-items: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1.5px dashed var(--border);
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .net-chip[hidden] { display: none; }
+
+  /* ---------- Home ---------- */
+  .hero {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr);
+    gap: clamp(18px, 4vw, 30px);
+    align-items: center;
+    margin-bottom: 26px;
+  }
+  .age-orb {
+    width: 168px; height: 168px;
+    border-radius: 50%;
+    display: grid; place-content: center; place-items: center;
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.65), transparent 46%),
+      var(--accent-soft);
+    border: 2px solid var(--line);
+    box-shadow: inset 0 0 0 7px var(--surface), 0 6px 0 var(--line);
+    text-align: center;
+    position: relative;
+  }
+  .age-orb::after {
+    content: "";
+    position: absolute; inset: 16px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--line);
+    opacity: 0.35;
+  }
+  .age-num {
+    display: block;
+    font-size: 4.4rem;
+    line-height: 0.9;
+    font-weight: 900;
+    letter-spacing: -0.07em;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+  .age-unit {
+    display: block;
+    margin-top: 5px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .lede {
+    font-size: clamp(1rem, 2.2vw, 1.12rem);
+    line-height: 1.55;
+    color: var(--ink);
+    max-width: 44ch;
+    font-weight: 500;
+  }
+  .quiz-note {
+    margin-top: 9px;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--muted);
+    max-width: 46ch;
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .progress-wrap {
+    border-top: 1.5px dashed var(--border);
+    padding-top: 18px;
+    margin-top: 4px;
+  }
+  .progress-head {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .pips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pip {
+    flex: 1 1 14px;
+    max-width: 32px;
+    height: 10px;
+    border-radius: 99px;
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .pip.is-filled { background: var(--accent); border-color: var(--accent); }
+  .tiny-note {
+    margin-top: 18px;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .review-toggle { margin-top: 10px; }
+
+  /* ---------- Study / quiz question UI ---------- */
+  .mode-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .link-btn {
+    border: 0; background: transparent; padding: 4px 2px;
+    color: var(--muted); font-weight: 800; font-size: 0.8rem;
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 6px;
+  }
+  .link-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .question-panel { padding-top: 2px; }
+  .prompt-label {
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .word-xl {
+    font-size: clamp(2.1rem, 7vw, 3.4rem);
+    line-height: 1.05;
+    font-weight: 900;
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
+  }
+  .prompt-zh {
+    font-size: clamp(1.4rem, 4.4vw, 2rem);
+    line-height: 1.3;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .word-row {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .word-row .word-xl { margin: 0; }
+  .audio-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 0.72rem; font-weight: 800;
+    color: var(--muted);
+    box-shadow: none;
+  }
+  .audio-btn:hover { color: var(--ink); border-color: var(--line); }
+  .option-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .option {
+    appearance: none;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface-2);
+    padding: 16px 10px;
+    font-size: 2.1rem;
+    line-height: 1;
+    min-height: 82px;
+    box-shadow: 0 4px 0 var(--line);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+  }
+  .option-glyph { line-height: 1; }
+  /* The picture sits on top of the glyph, which stays in the DOM as the accessible name. */
+  .option-photo {
+    position: absolute;
+    top: 8px; right: 8px; bottom: 8px; left: 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 16px);
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .option.has-photo .option-glyph { opacity: 0; }
+  .option:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 var(--line); }
+  .option:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 2px 0 var(--line); }
+  .option:disabled { box-shadow: none; transform: none; opacity: 1; }
+  .option.is-correct { background: var(--good); border-color: var(--good); }
+  .option.is-wrong { background: var(--bad); border-color: var(--bad); }
+  .option.shake { animation: shake-x 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+  @keyframes shake-x {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-7px); }
+    40%, 60% { transform: translateX(7px); }
+  }
+  .field-label {
+    display: block;
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    margin: 20px 0 7px;
+  }
+  .text-input {
+    width: 100%;
+    padding: 13px 15px;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    background: var(--input-bg);
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .text-input::placeholder { color: var(--muted); opacity: 0.7; }
+  .text-input:disabled { opacity: 0.7; border-style: dashed; }
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .input-row .text-input { flex: 1 1 240px; min-width: 0; }
+  .input-row .btn { flex: none; }
+  .feedback {
+    min-height: 1.6em;
+    margin-top: 16px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .feedback.is-good { color: var(--good); }
+  .feedback.is-bad { color: var(--bad); }
+  .feedback .answer {
+    display: inline-block;
+    max-width: 100%;
+    color: var(--ink);
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 2px 7px;
+    margin-left: 2px;
+    overflow-wrap: anywhere;
+  }
+  .feedback .audio-btn { margin-left: 6px; vertical-align: middle; }
+  .answer-area { margin-top: 12px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .answer-area[hidden], .quiz-actions [hidden] { display: none !important; }
+  .definition-slot[hidden] { display: none !important; }
+  .definition-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .definition-head { font-weight: 800; }
+  .definition-phonetic { font-weight: 400; color: var(--muted); }
+  .definition-pos {
+    margin-top: 8px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .definition-list { margin: 4px 0 0; padding-left: 18px; }
+  .definition-example { color: var(--muted); font-style: italic; }
+  .definition-source, .definition-note, .definition-loading {
+    margin-top: 10px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .definition-loading { margin-top: 12px; font-size: 0.8rem; }
+  .definition-source a { color: inherit; }
+  .quiz-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .quiz-actions [data-action="quiz-exit"] { margin-left: auto; }
+  .score-chip {
+    font-size: 0.78rem; font-weight: 800; color: var(--muted);
+    border: 1.5px solid var(--border); background: var(--surface-2);
+    padding: 5px 10px; border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-chip strong { color: var(--ink); }
+  .progress-line {
+    height: 8px; border-radius: 99px;
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .progress-line span {
+    display: block; height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+  .quiz-q { margin-bottom: 4px; }
+  .type-hint {
+    margin-top: 14px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ---------- Quiz review (result) ---------- */
+  .result-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .result-item {
+    border: 1.5px solid var(--border);
+    border-left: 6px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+    padding: 12px 14px;
+  }
+  .result-item.is-correct { border-left-color: var(--good); }
+  .result-item.is-wrong { border-left-color: var(--bad); }
+  .result-top {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .result-no { font-variant-numeric: tabular-nums; }
+  .result-tag { margin-left: auto; }
+  .result-item.is-correct .result-tag { color: var(--good); }
+  .result-item.is-wrong .result-tag { color: var(--bad); }
+  .result-prompt {
+    margin: 7px 0 4px;
+    font-size: 1.02rem;
+    font-weight: 800;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .result-line {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .result-line strong { color: var(--ink); font-weight: 700; }
+  .result-line .audio-btn { margin-left: 6px; vertical-align: middle; }
+
+  /* ---------- Certificate ---------- */
+  .certificate {
+    animation: card-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+  .cert-inner {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    padding: clamp(24px, 5vw, 44px) clamp(16px, 4vw, 38px);
+    border: 3px solid var(--gold);
+    border-radius: 10px;
+    background: var(--cert-bg);
+    box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 0 8px transparent;
+  }
+  .cert-inner::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border: 1px solid var(--gold);
+    border-radius: 5px;
+    pointer-events: none;
+    opacity: 0.8;
+  }
+  .cert-inner::after {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border: 1px dashed var(--gold);
+    border-radius: 3px;
+    pointer-events: none;
+    opacity: 0.35;
+  }
+  .cert-eyebrow {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--gold-ink);
+    margin-bottom: 12px;
+  }
+  .cert-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: clamp(1.65rem, 5.2vw, 2.9rem);
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .cert-rule {
+    width: 110px; height: 1px;
+    background: var(--gold);
+    margin: 18px auto;
+    position: relative;
+  }
+  .cert-rule::before, .cert-rule::after {
+    content: "";
+    position: absolute; top: -3px;
+    width: 6px; height: 6px;
+    background: var(--gold);
+    transform: rotate(45deg);
+  }
+  .cert-rule::before { left: -2px; }
+  .cert-rule::after { right: -2px; }
+  .cert-line {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(0.86rem, 2.2vw, 1rem);
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .cert-name {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(2rem, 6.6vw, 3.1rem);
+    line-height: 1.2;
+    color: var(--accent);
+    margin: 8px 0 10px;
+    overflow-wrap: anywhere;
+    position: relative;
+    z-index: 1;
+  }
+  .cert-name:empty::after { content: "Your Name"; }
+  .cert-footer {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+    margin-top: 26px;
+    text-align: left;
+    position: relative;
+    z-index: 1;
+  }
+  .cert-meta {
+    display: flex; flex-direction: column; gap: 4px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.76rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .stamp {
+    width: 116px; height: 116px;
+    flex: none;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    transform: rotate(-14deg);
+    opacity: 0.62;
+    color: var(--gold);
+    font-family: Georgia, "Times New Roman", serif;
+    text-align: center;
+    line-height: 1.25;
+    position: relative;
+    margin-left: auto;
+  }
+  .stamp::before {
+    content: "";
+    position: absolute; inset: 6px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+  }
+  .stamp span { font-size: 0.52rem; letter-spacing: 0.12em; }
+  .stamp strong { font-size: 0.82rem; letter-spacing: 0.08em; }
+  .cert-actions {
+    margin-top: 22px;
+    display: grid;
+    gap: 10px;
+  }
+  .cert-input-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .cert-input-row .text-input { flex: 1 1 220px; min-width: 0; }
+  .cert-hint { font-size: 0.72rem; color: var(--muted); }
+
+  /* ---------- Dialog / overlay ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(18, 16, 12, 0.55);
+    backdrop-filter: blur(4px);
+    animation: fade-in 0.18s ease both;
+  }
+  .overlay[hidden] { display: none !important; }
+  .dialog {
+    width: min(430px, 100%);
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 24px;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
+    padding: 26px;
+    animation: pop-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .dialog h2 {
+    font-size: 1.35rem;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .dialog p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .dialog-actions {
+    display: flex; justify-content: flex-end; gap: 9px; flex-wrap: wrap;
+    margin-top: 22px;
+  }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+  footer.foot {
+    width: min(1080px, 100%);
+    margin: 0 auto;
+    padding: 4px clamp(16px, 4vw, 32px) 26px;
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 700px) {
+    .brand { width: auto; }
+    .brand-sub { display: none; }
+    .topbar { padding-top: 16px; }
+    .hero { grid-template-columns: 1fr; justify-items: start; }
+    .age-orb { width: 128px; height: 128px; }
+    .age-num { font-size: 3.3rem; }
+  }
+  @media (max-width: 560px) {
+    .brand { display: none; }
+    .age-pill { margin-right: auto; }
+    .toolbar { width: 100%; max-width: 100%; }
+    .toolbar .btn { flex: 1 1 calc(50% - 4px); min-width: 0; }
+    #themeLabel { display: none; }
+    .card { border-radius: 24px; }
+    .option { font-size: 1.8rem; min-height: 72px; }
+    .cert-footer { justify-content: center; text-align: center; }
+    .cert-meta { align-items: center; }
+    .stamp { margin: 0 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" aria-hidden="true">
+    <div class="brand-mark">ELS</div>
+    <div>
+      <div class="brand-name">English Life Simulator</div>
+      <div class="brand-sub">Grow up with English</div>
+    </div>
+  </div>
+
+  <span class="age-pill" id="ageDisplay" aria-live="polite">Age: 1</span>
+  <span class="net-chip" id="netChip" hidden>Offline · emoji only</span>
+
+  <nav class="toolbar" aria-label="Main actions">
+    <button type="button" class="btn btn-primary" id="studyBtn" data-action="start-study">Study</button>
+    <button type="button" class="btn btn-quiz" id="quizBtn" data-action="start-quiz" disabled>Challenge</button>
+    <button type="button" class="btn btn-icon" id="themeBtn" data-action="theme"
+            aria-label="Theme: Auto. Change theme.">
+      <span aria-hidden="true">◐</span><span id="themeLabel">Auto</span>
+    </button>
+    <button type="button" class="btn btn-icon btn-small" id="resetBtn" data-action="reset"
+            aria-label="Reset all progress">Reset</button>
+  </nav>
+</header>
+
+<main class="stage">
+  <section class="card" id="appCard" aria-labelledby="cardTitle"></section>
+</main>
+
+<footer class="foot">Study to practise · Pass the Challenge with every answer correct to grow up · Progress saves on this device<br>Pictures: Microsoft Fluent Emoji (MIT) via Iconify, shown while online · offline falls back to emoji</footer>
+
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmMessage"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-soft" id="confirmCancel" data-action="confirm-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="confirmOk" data-action="confirm-ok">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= Storage & state ================= */
+  var KEY = "els_state";
+  var MAX_AGE = 18;
+  /* No mistake counter rises above this, whether it is written by recordMistake() or read from a save. */
+  var MISTAKE_MAX = 5;
+  /* A perfect run is required to grow up, so harder question types get shorter papers.
+     current is the maximum drawn from the current age; the leftover slots are review questions. */
+  function quizPlan(age) {
+    if (age <= 5) { return { total: 20, current: 16 }; }
+    if (age <= 12) { return { total: 15, current: 12 }; }
+    return { total: 10, current: 8 };
+  }
+  var CERT_NAME_MAX = 48;
+  var THEME_ORDER = ["system", "light", "dark"];
+  var THEME_LABELS = { system: "Auto", light: "Light", dark: "Dark" };
+  var STAGE_NAMES = [
+    "First Words", "Tiny Explorer", "Picture Pals", "Word Sprout", "Little Talker", "Spelling Scout",
+    "Word Builder", "Junior Reader", "Language Ranger", "Spelling Pro", "Story Seeker", "Grammar Guide",
+    "Sentence Sailor", "Fluent Thinker", "Confident Writer", "Expression Pro", "English Ace", "Graduate"
+  ];
+
+  /* AI-generated cover art, inlined at build time so the app stays a single file. */
+  var COVER_SRC = "data:image/webp;base64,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dEpv55PWGGyDJO63lNeIW3jTw5VzkVZLZRuwNlivB/TO2vRCSseGooMpsW8iNue2UafCNHKsZhYDps2yJsdh2spqLFnVdEAMGQUJ0UP+h5JopmkJyGLYQIwuxNqV1TC//4M1KF3BcXzr3p+BmbcLVDDaTTnGU2vAY94DzbpsIUqbzGkILh/5nDZTI8CSgNKCN/L6z/S0j4cexk9AurzpX2bQkeKGec3CdiyrIglT59GYaOqrGbD5q4hhmf0aBH/7t0JHqWFwh2l2NkfdFlu8f72qFiJu4Hg+7uQxwo/0Cq4bxUK7yGa9TbR2xhH43m8P5i38HnRLd4eNY1X9Wzaie9IElhWLejsV6c8ZO/UIFYYSQRsUUQNgGtIBsn1e9SZk2hLCxCO0zXJamb3cQaIhFaGpdV8hhY06+2zdOcTsfs7rsVwfqippd7J2r92V6bhrRvyL7uiQBhAJ0DJVY6VY77oCiYdGihf4UEreaRX8MIaZ46fr5l2/wMKEGH638zHRUEi/AvGByvYQI9ujrbgpKv1P3k19I+nhltiFGIYiXOASgiRDLiV6XZVYl22HHjmSw6rIk5M9E6rR087wileuK+huKEx+NQgn6wDl0HhkUnFuUM5/3MJR/X9K+FT24ZjtGnYpL2NHQe1gRPGDEycfwT/SO9xFBOfysHgdnHBsDzfF3If9+ryN+aSYcNKKzsr391BaFkznBFcR65Ru7S7qLiTiuYG1xWV/+8fmIpGSV/nSvLZhhDFD6/XpNME8BdqX1DLzxJSAFtENTpYVlyncnx36ONLx9/oNXE/W808LTnL4mD9dU9x3aDiRKjFZjzKh3Us7easx0li4EX0xhp/Pc1UROLlLTsKJzHk60U7z9aDW4itRZ6YK6O3ZtyS4+MxtbigGhlaObXjNmLzjRl880mC1KRcV4lFph/Z9C2cw5rwAw9jcHduIYrPYGhUzEYWBL3sXk0yPkoWaF6qGO3+be45l+ZX1KMx86gLDVIF9t60kazZe6dWR0uWVv7D2NW9rBFGP4j7ry9nWy9TMjxHUYPhgNFh3xusx0UHTWEzlZ3v51AlwipasHzos8Yx5z/hK5lGWtTKG1H+SUh723vSy/5LCGAgiEoF0Mw9sjZKazy8AAAAAWE1QIKwBAAA8eDp4bXBtZXRhIHhtbG5zOng9ImFkb2JlOm5zOm1ldGEvIj48cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSIiIHhtbG5zOmZsb3ZhPSJodHRwczovL3d3dy5mbG92YS5haS9ucy9wcm92ZW5hbmNlLzEuMC8iPjxmbG92YTpwcm9qZWN0X2lkPmNhODRlOTYyMzY0MTVkYjlhMjM2ZTlhYzZhZDU2YTg5PC9mbG92YTpwcm9qZWN0X2lkPjxmbG92YTpyZXNvdXJjZV9pZD42MzU1MzhjYWQ3MDQ0M2NkYjEzMzA1NTI4OWU4ZDFkNTwvZmxvdmE6cmVzb3VyY2VfaWQ+PGZsb3ZhOnJlY2lwZU1vZGVsS2V5PmltYWdlX2dlbWluaV9mbGFzaDwvZmxvdmE6cmVjaXBlTW9kZWxLZXk+PC9yZGY6RGVzY3JpcHRpb24+PC9yZGY6UkRGPjwveDp4bXBtZXRhPg==";
+  var state = null;
+  var view = "home";
+  var studyState = null;
+  var quizSession = null;
+  var resultState = null;
+  var resultSeq = 0;
+  var confirmCallback = null;
+  var dialogFocusReturn = null;
+  var viewFocusKey = "home";
+  var studyQuestionSeq = 0;
+
+  function $(selector, root) {
+    return (root || document).querySelector(selector);
+  }
+
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /* Irregular contractions expand before punctuation is stripped.
+     Regular -n't / 're / 've / 'll / 'm forms follow, while 's / 'd use a whitelist. */
+  function expandContractions(value) {
+    var s = " " + value + " ";
+    /* Universal rules with no ambiguity. */
+    s = s.replace(/\bcan't\b/g, "cannot")
+      .replace(/\bwon't\b/g, "will not")
+      .replace(/\bshan't\b/g, "shall not");
+    s = s.replace(/\b(\w+)n't\b/g, "$1 not");
+    s = s.replace(/\b(\w+)'re\b/g, "$1 are").replace(/\b(\w+)'ve\b/g, "$1 have")
+      .replace(/\b(\w+)'ll\b/g, "$1 will").replace(/\b(\w+)'m\b/g, "$1 am");
+    /* 's / 'd are ambiguous, so only the safe whitelist expands. */
+    s = s.replace(/\blet's\b/g, "let us");
+    s = s.replace(/\b(i|it|he|she|that|what|there|here|who)'s\b/g, "$1 is");
+    /* 'd is usually "would", but "had better" and "would rather" are fixed phrases. */
+    s = s.replace(/\b(i|you|he|she|we|they|it)'d better\b/g, "$1 had better")
+      .replace(/\b(i|you|he|she|we|they|it)'d rather\b/g, "$1 would rather");
+    s = s.replace(/\b(i|you|he|she|we|they|it)'d\b/g, "$1 would");
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function normalizeAnswer(value) {
+    var cleaned = String(value == null ? "" : value)
+      .trim()
+      .toLowerCase()
+      .replace(/[’‘`´]/g, "'");
+    return expandContractions(cleaned)
+      .replace(/[.,!?;:'"“”。，！？；：]/g, "")
+      .replace(/\b(a|an|the)\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  /* The one comparison path for every typed answer. */
+  function isAnswerCorrect(question, value) {
+    if (!question) { return false; }
+    var normalized = normalizeAnswer(value);
+    if (!normalized) { return false; }
+    if (normalized === normalizeAnswer(question.answer)) { return true; }
+    var accept = question.accept || [];
+    for (var i = 0; i < accept.length; i++) {
+      if (normalized === normalizeAnswer(accept[i])) { return true; }
+    }
+    return false;
+  }
+
+  function shuffle(list) {
+    var arr = list.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function pickRandom(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function defaultState() {
+    return {
+      currentAge: 1,
+      certName: "",
+      graduated: false,
+      theme: "system",
+      mistakes: {}
+    };
+  }
+
+  function loadState() {
+    var clean = defaultState();
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (err) { raw = null; }
+    if (!raw) { return clean; }
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
+    if (!parsed || typeof parsed !== "object") { return clean; }
+
+    if (typeof parsed.currentAge === "number" && parsed.currentAge % 1 === 0 &&
+        parsed.currentAge >= 1 && parsed.currentAge <= MAX_AGE) {
+      clean.currentAge = parsed.currentAge;
+    }
+    if (typeof parsed.certName === "string") {
+      clean.certName = parsed.certName.slice(0, CERT_NAME_MAX);
+    }
+    clean.graduated = parsed.graduated === true;
+    if (parsed.theme === "light" || parsed.theme === "dark" || parsed.theme === "system") {
+      clean.theme = parsed.theme;
+    }
+    if (parsed.mistakes && typeof parsed.mistakes === "object" && !Array.isArray(parsed.mistakes)) {
+      var mistakes = {};
+      var validMistakes = true;
+      for (var key in parsed.mistakes) {
+        if (!Object.prototype.hasOwnProperty.call(parsed.mistakes, key)) { continue; }
+        var entry = cleanMistakeEntry(parsed.mistakes[key]);
+        if (!entry) { validMistakes = false; break; }
+        if (entry.count > 0) { mistakes[key] = entry; }
+      }
+      if (validMistakes) { clean.mistakes = mistakes; }
+    }
+    /* Graduation only ever happens at the last stage, and the certificate says so.
+       Without this a hand-edited save could show "Age: 1" beside "Graduated at age 18". */
+    if (clean.graduated) { clean.currentAge = MAX_AGE; }
+    return clean;
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) { /* storage may be unavailable */ }
+  }
+
+  function mistakeKey(question) {
+    return question.type + "|" + normalizeAnswer(question.answer);
+  }
+
+  /* A mistake carries its own question snapshot, so a word that has left the bank - an online
+     update, a hand-edited save - still shows up in the review list and still practises.
+     The count is authoritative; the snapshot is what review renders and what review slots draw. */
+  function cleanSnapshot(snap) {
+    if (!snap || typeof snap !== "object" || Array.isArray(snap)) { return null; }
+    var type = snap.type === "emoji" || snap.type === "spell" || snap.type === "sentence" ? snap.type : "";
+    var answer = typeof snap.answer === "string" ? snap.answer : "";
+    if (!type || !answer) { return null; }
+    var clean = {
+      type: type,
+      word: typeof snap.word === "string" ? snap.word : "",
+      zh: typeof snap.zh === "string" ? snap.zh : "",
+      answer: answer,
+      accept: [],
+      age: typeof snap.age === "number" && snap.age % 1 === 0 && snap.age >= 1 && snap.age <= MAX_AGE
+        ? snap.age : 1
+    };
+    if (Array.isArray(snap.accept)) {
+      for (var a = 0; a < snap.accept.length; a++) {
+        if (typeof snap.accept[a] === "string" && snap.accept[a]) { clean.accept.push(snap.accept[a]); }
+      }
+    }
+    if (type === "emoji") {
+      /* A picture question without four options, or without the answer among them, cannot be
+         answered - so it is not a usable snapshot and the count is kept on its own. */
+      var glyphs = [];
+      var words = [];
+      var options = Array.isArray(snap.options) ? snap.options : [];
+      var optionWords = Array.isArray(snap.optionWords) ? snap.optionWords : [];
+      var hasAnswer = false;
+      for (var o = 0; o < options.length; o++) {
+        if (typeof options[o] !== "string" || !options[o]) { continue; }
+        glyphs.push(options[o]);
+        words.push(typeof optionWords[o] === "string" ? optionWords[o] : "");
+        if (options[o] === answer) { hasAnswer = true; }
+      }
+      if (glyphs.length !== 4 || !hasAnswer) { return null; }
+      clean.options = glyphs;
+      clean.optionWords = words;
+    }
+    return clean;
+  }
+
+  /* Accepts the legacy bare count and the current {count, snap} shape. Anything else is a
+     broken save and drops the whole mistakes field, exactly as before. */
+  function cleanMistakeEntry(raw) {
+    var count = null;
+    var snap = null;
+    if (typeof raw === "number") {
+      count = raw;
+    } else if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      count = raw.count;
+      snap = cleanSnapshot(raw.snap);
+    }
+    if (typeof count !== "number" || !isFinite(count) || count % 1 !== 0 || count < 0) { return null; }
+    return { count: Math.min(MISTAKE_MAX, count), snap: snap };
+  }
+
+  function snapshotOf(question, age) {
+    if (!question || !question.type || !question.answer) { return null; }
+    var snap = {
+      type: question.type,
+      word: question.word || "",
+      zh: question.zh || "",
+      answer: question.answer,
+      accept: question.accept ? question.accept.slice() : [],
+      age: 1
+    };
+    if (typeof age === "number" && age % 1 === 0 && age >= 1 && age <= MAX_AGE) {
+      snap.age = age;
+    } else {
+      var hit = lookupQuestion(mistakeKey(question));
+      snap.age = hit ? hit.age : ((state && state.currentAge) || 1);
+    }
+    if (question.type === "emoji") {
+      snap.options = (question.options || []).slice();
+      snap.optionWords = (question.optionWords || []).slice();
+    }
+    return snap;
+  }
+
+  /* Snapshot first, live index second: a saved question outlives the bank it came from. */
+  function resolveMistake(key, entry) {
+    if (!entry || !(entry.count > 0)) { return null; }
+    if (entry.snap) { return { age: entry.snap.age || 1, question: entry.snap }; }
+    var hit = lookupQuestion(key);
+    return hit ? { age: hit.age, question: hit.question } : null;
+  }
+
+  /* Older saves keyed spell/sentence mistakes by the raw answer and resolved the question
+     through the live index. Rewrite those keys, backfill a snapshot wherever the bank still
+     knows the question, and KEEP every other key with its count: a word that is no longer in
+     the bank is still a word the learner got wrong. */
+  function migrateMistakeKeys() {
+    try {
+      if (!state || !state.mistakes || typeof state.mistakes !== "object") { return; }
+      var keys = Object.keys(state.mistakes);
+      var migrated = {};
+      var changed = false;
+      for (var i = 0; i < keys.length; i++) {
+        var key = keys[i];
+        var entry = state.mistakes[key];
+        var count = entry && typeof entry.count === "number" ? entry.count : 0;
+        if (!(count > 0)) { changed = true; continue; }
+        if (count > MISTAKE_MAX) { count = MISTAKE_MAX; changed = true; }
+        var snap = entry ? entry.snap || null : null;
+        var target = key;
+        var hit = lookupQuestion(key);
+        if (!hit) {
+          var bar = key.indexOf("|");
+          if (bar > 0) {
+            var rewritten = key.slice(0, bar) + "|" + normalizeAnswer(key.slice(bar + 1));
+            if (rewritten !== key) {
+              var rewrittenHit = lookupQuestion(rewritten);
+              if (rewrittenHit) { target = rewritten; hit = rewrittenHit; changed = true; }
+            }
+          }
+        }
+        if (hit && !snap) { snap = snapshotOf(hit.question, hit.age); changed = true; }
+        if (Object.prototype.hasOwnProperty.call(migrated, target)) {
+          /* A renamed key can collide with a current one; keep the larger count, never the sum. */
+          var previous = migrated[target];
+          var mergedCount = Math.max(previous.count, count);
+          var mergedSnap = previous.snap || snap;
+          if (mergedCount !== previous.count || mergedSnap !== previous.snap) { changed = true; }
+          migrated[target] = { count: mergedCount, snap: mergedSnap };
+        } else {
+          migrated[target] = { count: count, snap: snap };
+        }
+      }
+      if (!changed) { return; }
+      state.mistakes = migrated;
+      save();
+    } catch (err) { /* A broken save must never block boot. */ }
+  }
+
+  /* Wrong answers add 1 (capped at 5); right answers take 1 away and drop at zero. */
+  function recordMistake(question, correct) {
+    if (!state || !state.mistakes || !question) { return; }
+    var key = mistakeKey(question);
+    var entry = Object.prototype.hasOwnProperty.call(state.mistakes, key) ? state.mistakes[key] : null;
+    var count = entry ? entry.count : 0;
+    if (correct) {
+      if (count <= 0) { return; }
+      count -= 1;
+      if (count <= 0) { delete state.mistakes[key]; save(); return; }
+    } else {
+      count = Math.min(MISTAKE_MAX, count + 1);
+    }
+    state.mistakes[key] = { count: count, snap: snapshotOf(question) };
+    save();
+  }
+
+  function countMistakes() {
+    var total = 0;
+    if (!state || !state.mistakes) { return 0; }
+    var keys = Object.keys(state.mistakes);
+    for (var i = 0; i < keys.length; i++) {
+      if (resolveMistake(keys[i], state.mistakes[keys[i]])) { total += 1; }
+    }
+    return total;
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+  }
+
+  function cycleTheme() {
+    var index = THEME_ORDER.indexOf(state.theme);
+    if (index < 0) { index = 0; }
+    state.theme = THEME_ORDER[(index + 1) % THEME_ORDER.length];
+    save();
+    applyTheme();
+    renderChrome();
+  }
+
+  /* True while a paper can be started *and* can still change the save. Graduation closes
+     the Challenge for good, so this is a rule about progress, not only about button visibility. */
+  function quizAvailable() {
+    return !!state && !state.graduated;
+  }
+
+  function stageName(age) {
+    return STAGE_NAMES[age - 1] || STAGE_NAMES[0];
+  }
+
+  /* ================= Dialog helpers ================= */
+  function setBackgroundInert(on) {
+    var targets = [
+      document.querySelector("header.topbar"),
+      document.getElementById("appCard"),
+      document.querySelector("footer.foot")
+    ];
+    for (var i = 0; i < targets.length; i++) {
+      if (!targets[i]) { continue; }
+      if (on) {
+        targets[i].setAttribute("inert", "");
+      } else {
+        targets[i].removeAttribute("inert");
+      }
+    }
+  }
+
+  function activeDialog() {
+    var overlay = $("#confirmOverlay");
+    if (overlay && !overlay.hidden) { return overlay.querySelector('[role="dialog"]'); }
+    return null;
+  }
+
+  /* Keep Tab and Shift+Tab inside the open dialog, even without inert support. */
+  function trapDialogTab(event) {
+    var dialog = activeDialog();
+    if (!dialog) { return false; }
+    var nodes = dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex="-1"])');
+    var list = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].offsetParent !== null) { list.push(nodes[i]); }
+    }
+    if (!list.length) { event.preventDefault(); return true; }
+    var first = list[0];
+    var last = list[list.length - 1];
+    var active = document.activeElement;
+    if (event.shiftKey) {
+      if (active === first || !dialog.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !dialog.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    }
+    return true;
+  }
+
+  function openConfirm(title, message, confirmLabel, onConfirm) {
+    confirmCallback = onConfirm;
+    dialogFocusReturn = document.activeElement;
+    $("#confirmTitle").textContent = title;
+    $("#confirmMessage").textContent = message;
+    $("#confirmOk").textContent = confirmLabel || "Confirm";
+    $("#confirmOverlay").hidden = false;
+    document.body.classList.add("modal-open");
+    setBackgroundInert(true);
+    $("#confirmCancel").focus();
+  }
+
+  function closeConfirm() {
+    var overlay = $("#confirmOverlay");
+    if (!overlay || overlay.hidden) { return; }
+    overlay.hidden = true;
+    confirmCallback = null;
+    document.body.classList.remove("modal-open");
+    setBackgroundInert(false);
+    if (dialogFocusReturn && typeof dialogFocusReturn.focus === "function") {
+      dialogFocusReturn.focus();
+    }
+    dialogFocusReturn = null;
+  }
+
+  function runConfirm() {
+    var callback = confirmCallback;
+    closeConfirm();
+    if (typeof callback === "function") { callback(); }
+  }
+
+  /* ================= Chrome ================= */
+  /* Focus a view only when the view (or question) actually changed. */
+  function focusView(key, selector) {
+    var changed = key !== viewFocusKey;
+    viewFocusKey = key;
+    if (!changed) { return false; }
+    var target = selector ? $(selector) : null;
+    if (target && typeof target.focus === "function") { target.focus(); }
+    return true;
+  }
+
+  function renderChrome() {
+    var ageEl = $("#ageDisplay");
+    if (ageEl) { ageEl.textContent = "Age: " + state.currentAge; }
+
+    /* Result and review views hold the only copy of what they show, so no top-bar button
+       may silently discard them. */
+    var reviewing = (view === "result" && !!resultState) || view === "review";
+
+    var studyBtn = $("#studyBtn");
+    if (studyBtn) {
+      studyBtn.disabled = state.graduated || !!quizSession || reviewing;
+      if (state.graduated) {
+        studyBtn.title = "You have graduated.";
+      } else if (quizSession) {
+        studyBtn.title = "Finish the current challenge first.";
+      } else if (reviewing) {
+        studyBtn.title = "Finish reviewing first.";
+      } else {
+        studyBtn.title = "Study: unlimited practice that never changes your age.";
+      }
+    }
+
+    var quizBtn = $("#quizBtn");
+    if (quizBtn) {
+      quizBtn.disabled = !quizAvailable() || !!quizSession || reviewing;
+      if (state.graduated) {
+        quizBtn.title = "You have graduated.";
+      } else if (quizSession) {
+        quizBtn.title = "Finish the current challenge first.";
+      } else if (reviewing) {
+        quizBtn.title = "Finish reviewing first.";
+      } else {
+        quizBtn.title = "Challenge: every answer must be correct to grow up.";
+      }
+    }
+
+    var resetBtn = $("#resetBtn");
+    if (resetBtn) { resetBtn.disabled = !!quizSession; }
+
+    var themeLabel = $("#themeLabel");
+    if (themeLabel) { themeLabel.textContent = THEME_LABELS[state.theme] || "Auto"; }
+    var themeBtn = $("#themeBtn");
+    if (themeBtn) {
+      themeBtn.setAttribute("aria-label", "Theme: " + (THEME_LABELS[state.theme] || "Auto") + ". Change theme.");
+    }
+  }
+
+  function render() {
+    if (!state) { return; }
+    var reviewView = (view === "result" && resultState) ||
+      (view === "study" && studyState && studyState.seed);
+    if (state.graduated && !reviewView) {
+      view = "certificate";
+      quizSession = null;
+      studyState = null;
+    } else if (!state.graduated && view === "certificate") {
+      view = "home";
+    }
+    if (quizSession) { view = "quiz"; }
+
+    renderChrome();
+
+    if (view === "quiz" && quizSession) { renderQuiz(); return; }
+    if (view === "study" && studyState && (!state.graduated || studyState.seed)) { renderStudy(); return; }
+    if (view === "result" && resultState) { renderResult(); return; }
+    if (view === "review") { renderReview(); return; }
+    if (view === "certificate" && state.graduated) { renderCertificate(); return; }
+    view = "home";
+    renderHome();
+  }
+
+  /* ================= Home ================= */
+  function renderHome() {
+    var card = $("#appCard");
+    if (!card) { return; }
+    var plan = quizPlan(state.currentAge);
+    var note = "Challenge ready: " + plan.total + " questions, every answer must be correct to grow up.";
+
+    var pips = "";
+    for (var i = 1; i <= MAX_AGE; i++) {
+      pips += '<span class="pip' + (i <= state.currentAge ? " is-filled" : "") + '"></span>';
+    }
+
+    var reviewCount = countMistakes();
+    var reviewNote = reviewCount
+      ? '<button type="button" class="btn btn-soft btn-small review-toggle" data-action="open-review">Review ' +
+        reviewCount + ' question' + (reviewCount === 1 ? "" : "s") + '</button>'
+      : "";
+
+    card.setAttribute("aria-labelledby", "cardTitle");
+    card.innerHTML =
+      '<img class="cover" src="' + COVER_SRC + '" alt="" width="600" height="334" decoding="async">' +
+      '<div class="card-top">' +
+        '<div>' +
+          '<p class="eyebrow">Stage ' + state.currentAge + ' of ' + MAX_AGE + '</p>' +
+          '<h1 id="cardTitle" tabindex="-1">' + esc(stageName(state.currentAge)) + '<br>' +
+            '<span class="title-soft">at age ' + state.currentAge + '.</span></h1>' +
+        '</div>' +
+        '<span class="status-chip is-ready">Challenge ready</span>' +
+      '</div>' +
+      '<div class="hero">' +
+        '<div class="age-orb" aria-hidden="true">' +
+          '<span class="age-num">' + state.currentAge + '</span>' +
+          '<span class="age-unit">years old</span>' +
+        '</div>' +
+        '<div class="hero-copy">' +
+          '<p class="lede">Every year brings new words. Practise at your own pace, then take the Challenge when you are ready — a perfect run moves you up.</p>' +
+          '<p class="quiz-note">' + esc(note) + '</p>' +
+          reviewNote +
+          '<div class="hero-actions">' +
+            '<button type="button" class="btn btn-primary" data-action="start-study">Study words</button>' +
+            '<button type="button" class="btn btn-quiz" data-action="start-quiz">Challenge</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="progress-wrap">' +
+        '<div class="progress-head"><span>Your life so far</span><span>' + state.currentAge + ' / ' + MAX_AGE + '</span></div>' +
+        '<div class="pips" role="img" aria-label="Age ' + state.currentAge + ' of ' + MAX_AGE + '">' + pips + '</div>' +
+      '</div>' +
+      '<p class="tiny-note">Study mode never changes your age. Only a perfect Challenge moves you forward.</p>';
+    focusView("home", "#cardTitle");
+  }
+
+  /* ================= Review list ================= */
+  /* Every mistake that still has a question, heaviest first. The question comes from the
+     saved snapshot, so a word the bank no longer carries is still listed and still practises. */
+  function collectReviewQuestions() {
+    var entries = [];
+    if (!state || !state.mistakes) { return entries; }
+    var keys = Object.keys(state.mistakes);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var entry = state.mistakes[key];
+      var resolved = resolveMistake(key, entry);
+      if (!resolved) { continue; }
+      entries.push({ age: resolved.age, count: entry.count, question: resolved.question });
+    }
+    entries.sort(function (a, b) { return b.count - a.count; });
+    return entries;
+  }
+
+  function openReview() {
+    if (!state || state.graduated || quizSession) { return; }
+    studyState = null;
+    view = "review";
+    render();
+  }
+
+  function practiseReviewList() {
+    var entries = collectReviewQuestions();
+    if (!entries.length) { return; }
+    var seed = [];
+    for (var i = 0; i < entries.length; i++) {
+      seed.push(copyQuestionForQuiz(entries[i].question));
+    }
+    startStudy(seed);
+  }
+
+  function renderReview() {
+    var card = $("#appCard");
+    if (!card) { return; }
+    var entries = collectReviewQuestions();
+    var listHtml = "";
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
+      var q = entry.question;
+      var prompt = q.type === "emoji" ? q.word : q.zh;
+      var promptAttr = q.type === "emoji" ? "" : ' lang="zh-CN"';
+      var typeLabel = q.type === "emoji" ? "Picture" : (q.type === "spell" ? "Spell" : "Sentence");
+      var spoken = q.type === "emoji" ? q.word : q.answer;
+      listHtml +=
+        '<li class="result-item">' +
+          '<div class="result-top">' +
+            '<span class="result-no">' + (i + 1) + '</span>' +
+            '<span class="result-type">' + typeLabel + ' · Age ' + entry.age + '</span>' +
+            '<span class="result-tag">Missed ' + entry.count + '×</span>' +
+          '</div>' +
+          '<p class="result-prompt"' + promptAttr + '>' + esc(prompt) + '</p>' +
+          '<p class="result-line">Correct answer: <strong>' + esc(q.answer) + '</strong> ' +
+            answerButtonHtml(spoken) + '</p>' +
+        '</li>';
+    }
+
+    var body = entries.length
+      ? '<ul class="result-list" aria-label="Review list">' + listHtml + '</ul>'
+      : '<p class="type-hint">Nothing is waiting for review. Missed questions from Study and Challenge land here.</p>';
+    var actions = entries.length
+      ? '<button type="button" class="btn btn-soft" data-action="review-practice">Practise these ' + entries.length + '</button>' +
+        '<button type="button" class="btn btn-primary" data-action="back-home">Back</button>'
+      : '<button type="button" class="btn btn-primary" data-action="back-home">Back</button>';
+    var subtitle = entries.length
+      ? entries.length + ' question' + (entries.length === 1 ? "" : "s") + ' waiting.'
+      : 'Nothing waiting.';
+
+    card.setAttribute("aria-labelledby", "cardTitle");
+    card.innerHTML =
+      '<div class="mode-bar">' +
+        '<span class="status-chip">Review list</span>' +
+      '</div>' +
+      '<div class="card-top">' +
+        '<div>' +
+          '<p class="eyebrow">Practice queue</p>' +
+          '<h1 id="cardTitle" tabindex="-1">Review list<br><span class="title-soft">' + subtitle + '</span></h1>' +
+        '</div>' +
+      '</div>' +
+      body +
+      '<div class="quiz-actions">' + actions + '</div>' +
+      '<p class="type-hint">A wrong answer raises the count; a correct answer lowers it.</p>';
+    focusView("review", "#cardTitle");
+  }
+
+  /* ================= Certificate ================= */
+  function renderCertificate() {
+    var card = $("#appCard");
+    if (!card) { return; }
+    var name = (state.certName || "").trim() || "Your Name";
+    card.setAttribute("aria-labelledby", "certTitle");
+    card.innerHTML =
+      '<div class="certificate">' +
+        '<div class="cert-inner">' +
+          '<p class="cert-eyebrow">English Life Simulator</p>' +
+          '<h1 class="cert-title" id="certTitle" tabindex="-1">Certificate of Graduation</h1>' +
+          '<div class="cert-rule" aria-hidden="true"></div>' +
+          '<p class="cert-line">This certifies that</p>' +
+          '<div class="cert-name" id="certNameDisplay">' + esc(name) + '</div>' +
+          '<p class="cert-line">has completed all 18 years of the English Life Simulator<br>and passed the final challenge with every answer correct.</p>' +
+          '<div class="cert-footer">' +
+            '<div class="cert-meta"><span>Graduated at age 18</span><span>Graduated with a perfect challenge at every stage.</span></div>' +
+            '<div class="stamp" aria-hidden="true"><span>ENGLISH LIFE<br>SIMULATOR</span><strong>· AGE 18</strong></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cert-actions">' +
+          '<label class="field-label" for="certName">Name on certificate</label>' +
+          '<div class="cert-input-row">' +
+            '<input class="text-input" id="certName" type="text" maxlength="48" autocomplete="off" ' +
+              'placeholder="Your Name" value="' + esc(state.certName) + '">' +
+            '<button type="button" class="btn btn-soft" data-action="start-over">Start Over</button>' +
+          '</div>' +
+          '<p class="cert-hint">Leave the name empty to show “Your Name”. Start Over clears all progress.</p>' +
+        '</div>' +
+      '</div>';
+    focusView("certificate", "#certTitle");
+  }
+
+  /* ================= Word database (ages 1-18) ================= */
+  /* Compact DSL: entries split by ";", Chinese prompt | English answer, answer ~ alternatives.
+     Emoji entries are "word|hexCodepoints" (space-separated when the glyph needs a variation selector).
+     Answers never contain ; | or ~; punctuation is stripped during grading. */
+  if (typeof String.fromCodePoint !== "function") {
+    String.fromCodePoint = function () {
+      var out = "";
+      for (var i = 0, code; i < arguments.length; i++) {
+        code = Number(arguments[i]);
+        out += code <= 0xFFFF ? String.fromCharCode(code) :
+          String.fromCharCode(0xD800 + ((code -= 0x10000) >> 10), 0xDC00 + (code & 0x3FF));
+      }
+      return out;
+    };
+  }
+  
+  var EMOJI_DSL = {
+    1: "hat|1F452;shoe|1F45F;sock|1F9E6;shirt|1F455;pants|1F456;bed|1F6CF FE0F;chair|1FA91;door|1F6AA;window|1FA9F;cup|1F964;spoon|1F944;fork|1F374;knife|1F52A;plate|1F37D FE0F;egg|1F95A;rice|1F35A;soup|1F372;candy|1F36C;chocolate|1F36B;water|1F4A7;coat|1F9E5;dress|1F457;scarf|1F9E3;necktie|1F454;jar|1FAD9;teapot|1FAD6;ladder|1FA9C;soap|1F9FC;toothbrush|1FAA5;bowl|1F963",
+    2: "grass|1F33F;stone|1FAA8;wind|1F32C FE0F;storm|26C8 FE0F;lightning|26A1;fog|1F32B FE0F;tornado|1F32A;tent|26FA;key|1F511;lock|1F512;clock|1F550;watch|231A;phone|1F4F1;camera|1F4F7;lamp|1F4A1;candle|1F56F FE0F;mirror|1FA9E;broom|1F9F9;basket|1F9FA;bucket|1FAA3;sun|2600 FE0F;cloud|2601 FE0F;rainbow|1F308;snowflake|2744 FE0F;tree|1F333;flower|1F338;leaf|1F343;campfire|1F525;backpack|1F392;flashlight|1F526",
+    3: "deer|1F98C;zebra|1F993;giraffe|1F992;kangaroo|1F998;panda|1F43C;koala|1F428;penguin|1F427;seal|1F9AD;bat|1F987;spider|1F577 FE0F;ant|1F41C;snail|1F40C;worm|1FAB1;crab|1F980;shrimp|1F990;octopus|1F419;jellyfish|1FABC;shark|1F988;crocodile|1F40A;lizard|1F98E;rabbit|1F407;fox|1F98A;bear|1F43B;lion|1F981;tiger|1F42F;monkey|1F412;elephant|1F418;owl|1F989;bee|1F41D;butterfly|1F98B",
+    4: "noodle|1F35C;dumpling|1F95F;sandwich|1F96A;taco|1F32E;popcorn|1F37F;honey|1F36F;salt|1F9C2;tea|1F375;coffee|2615;juice|1F9C3;ice|1F9CA;butter|1F9C8;pear|1F350;kiwi|1F95D;coconut|1F965;mango|1F96D;avocado|1F951;eggplant|1F346;potato|1F954;tomato|1F345;apple|1F34E;banana|1F34C;orange|1F34A;strawberry|1F353;watermelon|1F349;lemon|1F34B;peach|1F351;carrot|1F955;onion|1F9C5;broccoli|1F966",
+    5: "factory|1F3ED;church|26EA;bank|1F3E6;hotel|1F3E8;store|1F3EA;office|1F3E2;road|1F6E3 FE0F;traffic light|1F6A6;ambulance|1F691;fire engine|1F692;police car|1F693;taxi|1F695;truck|1F69A;tractor|1F69C;helicopter|1F681;boat|26F5;anchor|2693;compass|1F9ED;map|1F5FA FE0F;ticket|1F3AB;school|1F3EB;hospital|1F3E5;cinema|1F3A6;station|1F689;bus|1F68C;train|1F68B;bicycle|1F6B2;rocket|1F680;fountain|26F2;flag|1F6A9"
+  };
+  
+  var SPELL_DSL = {
+    6: "早上好|Good morning~Morning;晚上好|Good evening;晚安|Good night;你好|Hello~Hi;再见|Goodbye~Bye;谢谢你|Thank you~Thanks;请|Please;对不起|Sorry~I am sorry~I'm sorry;不客气|You are welcome~You're welcome;是的|Yes~Yeah;不|No~Nope;打扰一下|Excuse me;你好吗|How are you~How are you doing~How's it going;祝你有个美好的一天|Have a nice day~Have a great day~Have a good day;请进|Come in~Please come in;谢谢你的帮助|Thank you for your help~Thanks for your help;没关系|It's okay~It's all right~Never mind~No worries;我明白了|I understand~I see~Got it;我不知道|I don't know~I do not know~I have no idea;请稍等|Just a moment~Please wait a moment~One moment",
+    7: "学校|School;朋友|Friend;苹果|Apple;老师|Teacher;学生|Student;家庭|Family;书|Book;铅笔|Pencil;书包|Schoolbag~Backpack;教室|Classroom;同学|Classmate;作业|Homework;尺子|Ruler;橡皮|Eraser~Rubber;笔记本|Notebook;钢笔|Fountain pen~Pen;课桌|Desk;黑板|Blackboard~Chalkboard;体育馆|Gym~Gymnasium;考试|Exam~Test",
+    8: "水果|Fruit;蔬菜|Vegetable~Vegetables;牛奶|Milk;面包|Bread;水|Water;狗|Dog;猫|Cat;鸟|Bird;鱼|Fish;马|Horse;绵羊|Sheep;鸭子|Duck;香蕉|Banana;橙子|Orange~Tangerine;鸡蛋|Egg;蛋糕|Cake;糖|Sugar;冰淇淋|Ice cream~Icecream;兔子|Rabbit;老虎|Tiger",
+    9: "天气|Weather;假期|Holiday~Vacation;医院|Hospital;生日|Birthday;星期一|Monday;雨|Rain;雪|Snow;春天|Spring;夏天|Summer;秋天|Autumn~Fall;冬天|Winter;季节|Season;星期二|Tuesday;早晨|Early morning~Early in the morning;下午|Afternoon;台风|Typhoon~Storm;雷阵雨|Thunderstorm~Thundershower;温度|Temperature;周末|Weekend;暑假|Summer holiday~Summer vacation",
+    10: "图书馆|Library;餐厅|Restaurant;火车站|Train station~Railway station;超市|Supermarket;银行|Bank;公园|Park;博物馆|Museum;电影院|Cinema~Movie theater;机场|Airport;商店|Shop~Store;动物园|Zoo;邮局|Post office;诊所|Clinic;书店|Bookstore~Book shop;剧院|Theatre~Theater;教堂|Church;消防站|Fire station~Firehouse;地铁站|Subway station~Metro station~Underground station;广场|Square~Plaza;市政厅|City hall~Town hall",
+    11: "重要的|Important;困难的|Difficult~Hard;美丽的|Beautiful~Pretty;有趣的|Interesting~Fun;危险的|Dangerous;安静的|Quiet;吵闹的|Noisy~Loud;忙碌的|Busy;容易的|Easy~Simple;勇敢的|Brave;诚实的|Honest;耐心的|Patient;友好的|Friendly~Kind;聪明的|Smart~Clever;懒惰的|Lazy;勤劳的|Hardworking~Diligent;整洁的|Tidy~Neat;粗心的|Careless;疲倦的|Tired~Weary;可爱的|Cute~Lovely",
+    12: "经验|Experience;环境|Environment;建议|Advice~Suggestion;知识|Knowledge;机会|Opportunity~Chance;文化|Culture;健康|Health;成功|Success;语言|Language;习惯|Habit;信息|Information;决定|Decision;自由|Freedom;勇气|Courage;责任|Responsibility;想象力|Imagination;目标|Goal~Aim~Target;影响|Influence~Effect;传统|Tradition~Traditions;自信|Confidence"
+  };
+  
+  var SENTENCE_DSL = {
+    13: "我每天早上去上学|I go to school every morning~Every morning I go to school;她喜欢在周末读书|She likes reading on weekends~She likes to read on weekends~She enjoys reading on weekends;我们昨天看了一部电影|We watched a movie yesterday~Yesterday we watched a movie;他每天骑自行车去上班|He rides a bike to work every day~He goes to work by bike every day;我的妹妹喜欢唱歌和跳舞|My sister likes singing and dancing~My little sister likes singing and dancing;今天天气很热|It is very hot today~It's very hot today~Today is very hot;你能帮忙把门打开吗|Can you help me open the door~Could you help me open the door;我们通常七点吃晚饭|We usually have dinner at seven~We usually eat dinner at seven;他正在房间里做作业|He is doing his homework in his room~He is doing homework in his room~He's doing his homework in his room~He's doing homework in his room;我喜欢在公园里跑步|I like running in the park~I like to run in the park~I enjoy running in the park;请把你的名字写在这里|Please write your name here~Write your name here, please;他们星期六常常踢足球|They often play football on Saturdays~They often play soccer on Saturdays;我们通常在周末和家人一起做晚餐|We usually cook dinner with our family on weekends~My family and I usually cook dinner together on weekends;她每天早上都喝一杯牛奶|She drinks a glass of milk every morning~She has a glass of milk every morning;我们昨天在公园里野餐|We had a picnic in the park yesterday~Yesterday we had a picnic in the park;他喜欢收集邮票|He likes collecting stamps~He enjoys collecting stamps~He likes to collect stamps;你能把盐递给我吗|Can you pass me the salt~Could you pass me the salt;孩子们正在操场上玩耍|The children are playing on the playground~The kids are playing on the playground;我通常七点起床|I usually get up at seven~I usually wake up at seven;昨天他忘了带钱包|He forgot to bring his wallet yesterday~Yesterday he forgot his wallet",
+    14: "你能帮我搬这个箱子吗|Can you help me carry this box~Could you help me carry this box;如果下雨，我们就在家待着|If it rains, we will stay at home~If it rains, we will stay home~If it rains, we'll stay at home~If it rains, we'll stay home;他学英语已经三年了|He has studied English for three years~He has been learning English for three years~He has learned English for three years;这幅画是我妈妈画的|This picture was painted by my mother~My mother painted this picture;我忘了带钥匙|I forgot to bring my keys~I forgot my keys;她比我高一点|She is a little taller than me~She is slightly taller than me~She is a bit taller than me~She's a little taller than me~She's slightly taller than me~She's a bit taller than me;我们到家的时候，他正在做饭|He was cooking when we got home~When we got home, he was cooking;这个问题太难，我回答不了|This question is too hard for me to answer~This question is too difficult for me to answer;你可以告诉我怎么去车站吗|Could you tell me how to get to the station~Can you tell me how to get to the station;我已经吃过了|I have already eaten~I already ate~I've already eaten;这道菜闻起来很香|This dish smells delicious~This dish smells good;他直到半夜才回家|He did not come home until midnight~He didn't come home until midnight;你应该早点出发|You should leave earlier~You ought to leave earlier;如果天气好的话，我们就去看电影|If the weather is good, we will go to the cinema~If the weather is nice, we will go to the cinema;她已经完成了所有的作业|She has finished all her homework~She has completed all her homework;这部电影是用英语拍的|This film was made in English~This movie was made in English;这条路比我想象的要长|The road is longer than I expected~The road is longer than I thought;他可能已经到了车站|He may have arrived at the station~He might have arrived at the station;我们必须在天黑之前到达|We must arrive before dark~We have to arrive before it gets dark;如果你早点说，我就不会错过了|If you had told me earlier, I would not have missed it~If you had told me sooner, I would not have missed it",
+    15: "我期待收到你的回信|I look forward to hearing from you~I am looking forward to hearing from you~I'm looking forward to hearing from you;这座城市以其美食闻名|The city is famous for its food~This city is famous for its food;请在明天之前完成作业|Please finish your homework before tomorrow~Please finish your homework by tomorrow;我建议你早点休息|I suggest that you get some rest early~I suggest you get some rest early;这本书值得一读|This book is worth reading~The book is worth reading;他花了两个小时写完报告|It took him two hours to finish the report~He spent two hours finishing the report;无论发生什么，我都会支持你|No matter what happens, I will support you~Whatever happens, I will support you~No matter what happens, I'll support you~Whatever happens, I'll support you;她不仅会弹钢琴，还会拉小提琴|She can not only play the piano but also play the violin~She not only plays the piano but also plays the violin;据说这家店的面包很好吃|It is said that the bread in this shop is delicious~People say the bread in this shop is delicious~It's said that the bread in this shop is delicious;我们最好现在就出发|We had better leave now~We'd better leave now~We should leave now;保持健康需要规律的锻炼|Staying healthy requires regular exercise~Keeping healthy requires regular exercise~To stay healthy, you need regular exercise;他向我解释了迟到的原因|He explained why he was late~He explained to me why he was late;坚持每天练习是成功的关键|Consistency in daily practice is the key to success~Practising every day is the key to success;这部电影让我想起童年时光|This film reminds me of my childhood~This movie brings back my childhood memories;我们需要认真考虑这个问题|We need to think about this problem seriously~We need to consider this issue seriously;他习惯于早起|He is used to getting up early~He is used to getting up early in the morning;除了他，没有人通过了考试|No one passed the exam except him~Nobody but him passed the exam;这家店的蛋糕以其美味而闻名|The cakes in this shop are famous for their taste~This shop is famous for its delicious cakes;他对这个问题思考得很仔细|He thought about the question very carefully~He considered the question very carefully;学好英语需要坚持|Learning English well requires persistence~Learning English well takes persistence",
+    16: "尽管很累，她还是继续工作|Although she was tired, she kept working~Even though she was tired, she kept working;这个问题值得讨论|This problem is worth discussing~This issue is worth discussing;我宁愿走路也不坐公交|I would rather walk than take the bus~I would rather walk than take a bus~I'd rather walk than take the bus;随着年龄增长，我越来越喜欢读书|As I grow older, I like reading more and more~The older I get, the more I enjoy reading;除非你努力练习，否则很难进步|Unless you practise hard, it is hard to improve~Unless you practice hard, it is hard to make progress~Unless you practise hard, it's hard to improve~Unless you practice hard, it's hard to make progress;他之所以成功，是因为他从不放弃|He succeeded because he never gave up~He was successful because he never gave up;我们正在考虑搬到另一个城市|We are thinking about moving to another city~We are considering moving to another city~We're thinking about moving to another city~We're considering moving to another city;对我来说，早起并不难|Getting up early is not difficult for me~It is not hard for me to get up early~Waking up early is not difficult for me~It's not hard for me to get up early~Getting up early isn't difficult for me~Waking up early isn't difficult for me;你应该把这件事告诉你的父母|You should tell your parents about this~You should tell your parents about it;无论你多忙，都要抽时间锻炼|No matter how busy you are, you should make time to exercise~However busy you are, you should make time to exercise;这是我读过的最有趣的书|This is the most interesting book I have ever read~This is the most interesting book that I have ever read~This is the most interesting book I've ever read~This is the most interesting book that I've ever read;她宁愿独自待着也不愿参加聚会|She would rather stay alone than go to the party~She would rather be alone than go to the party~She'd rather stay alone than go to the party~She'd rather be alone than go to the party;尽管证据不足，他还是坚持自己的观点|Despite the lack of evidence, he still insisted on his own view~Although the evidence was insufficient, he still stuck to his opinion;你愿意和我一起去看展览吗|Would you like to go to the exhibition with me~Would you like to come to the exhibition with me;天气越冷，我越喜欢待在家里|The colder the weather, the more I like staying at home~The colder it gets, the more I want to stay at home;他宁愿重新做一遍，也不愿承认自己错了|He would rather do it again than admit that he was wrong~He would rather start over than admit his mistake;直到学会骑自行车，他才明白自信意味着什么|It was not until he learned to ride a bike that he understood what confidence meant~Only after he learned to ride a bike did he understand what confidence meant;这部电影值得再看一遍|This film is worth watching again~This movie is worth watching a second time;每天坚持读书是提高词汇量的好方法|Reading every day is a good way to build vocabulary~Reading regularly is a good way to increase your vocabulary;与其抱怨问题，不如设法解决它|Rather than complaining about the problem, we had better try to solve it~Instead of complaining about the problem, we should find a way to solve it",
+    17: "科技改变了我们交流的方式|Technology has changed the way we communicate~Technology has changed how we communicate;保护环境是每个人的责任|Protecting the environment is everyone's responsibility~It is everyone's responsibility to protect the environment~It's everyone's responsibility to protect the environment;他提出了一个创新的解决方案|He came up with an innovative solution~He put forward an innovative solution;互联网使我们能够随时随地学习|The Internet allows us to learn anytime and anywhere~The Internet enables us to learn anytime, anywhere;尽管面临许多困难，他仍然保持乐观|Despite many difficulties, he remained optimistic~Even though he faced many difficulties, he remained optimistic;阅读不仅能增长知识，还能开阔视野|Reading can not only increase our knowledge but also broaden our horizons~Reading not only increases our knowledge but also broadens our horizons;人们普遍认为健康比财富更重要|It is widely believed that health is more important than wealth~Most people believe that health is more important than wealth~It's widely believed that health is more important than wealth;这次会议将讨论气候变化的影响|This meeting will discuss the impact of climate change~This meeting will discuss the effects of climate change;只有通过合作，我们才能解决这个问题|Only through cooperation can we solve this problem~We can only solve this problem through cooperation;随着人口增长，城市变得越来越拥挤|As the population grows, cities are becoming more and more crowded~With the population growing, cities are becoming increasingly crowded;他决定把奖金捐给慈善机构|He decided to donate the prize money to charity~He decided to give the prize money to charity;这首歌让我想起了我的童年|This song reminds me of my childhood~This song makes me think of my childhood;互联网彻底改变了人们获取信息的方式|The Internet has completely changed the way people get information~The Internet has totally changed how people access information;政府应当采取更严厉的措施来保护环境|The government should take stricter measures to protect the environment~The government ought to take stronger measures to protect the environment;越来越多的年轻人选择在大城市生活|More and more young people choose to live in big cities~An increasing number of young people choose to live in large cities;这个问题需要在全球范围内得到解决|This problem needs to be solved on a global scale~This issue must be addressed globally;污染是城市面临的最严重的问题之一|Pollution is one of the most serious problems facing cities~Pollution is among the biggest challenges that cities face;志愿服务让学生更好地了解社会|Voluntary work helps students understand society better~Volunteering helps students get a better understanding of society;这项研究揭示了睡眠对记忆的影响|This study reveals the impact of sleep on memory~The research shows how sleep affects memory;政府不应当低估教育在社会发展中的作用|Governments should not underestimate the role of education in social development~The government should not underestimate how important education is for social development",
+    18: "如果我有更多时间，我会学另一门语言|If I had more time, I would learn another language~If I had more time, I would study another language~If I had more time, I'd learn another language~If I had more time, I'd study another language;成功的秘诀在于坚持不懈|The secret to success lies in persistence~The secret of success is persistence~The key to success is persistence;我们应该珍惜与家人共度的时光|We should cherish the time we spend with our families~We should treasure the time we spend with our families;无论结果如何，我都不会后悔自己的选择|No matter what the result is, I will not regret my choice~Whatever the result is, I will not regret my choice~No matter what the result is, I won't regret my choice~Whatever the result is, I won't regret my choice;人们对人工智能的未来看法不一|People have different views on the future of artificial intelligence~Opinions differ on the future of artificial intelligence;正是那次旅行改变了我对生活的看法|It was that trip that changed my view of life~That trip was what changed my view of life;与其抱怨，不如采取行动|Rather than complain, we should take action~Instead of complaining, we should take action;他能够在压力下保持冷静|He is able to stay calm under pressure~He can stay calm under pressure~He's able to stay calm under pressure;没有你的帮助，我不可能完成这个项目|I could not have finished this project without your help~I couldn't have completed this project without your help~I couldn't have finished this project without your help;越来越多的人开始重视心理健康|More and more people are paying attention to mental health~An increasing number of people are paying attention to mental health;教育的目的不仅是传授知识，更是培养思考能力|The purpose of education is not only to pass on knowledge but also to develop thinking skills~The purpose of education is not only to teach knowledge but also to cultivate the ability to think;我们应该为子孙后代留下一个更好的世界|We should leave a better world for future generations~We should leave future generations a better world;如果每个人都能多一点耐心，世界会变得更好|If everyone could be a little more patient, the world would be a better place~If everybody were a little more patient, the world would be better;正是这次经历让我意识到自信的重要性|It was this experience that made me realize the importance of confidence~This experience was what made me realize how important confidence is;真正的进步来自日复一日的坚持而不是运气|Real progress comes from day by day effort rather than luck~True progress comes from steady effort rather than good luck;我们越是了解这个世界，就越有责任去保护它|The more we understand the world, the more responsible we are to protect it~The better we understand the world, the more we should protect it;教育不应只是为职业做准备|Education should not only prepare us for a job~Education should not merely be a preparation for work;任何一个社会都不可能永远停滞不前|No society can stay the same forever~No society can remain unchanged forever;他之所以被尊敬，是因为他始终诚实|He is respected because he has always been honest~He is respected for his honesty;无论技术如何发展，人与人之间的关怀永远不会过时|No matter how technology develops, care between people will never go out of date~However much technology advances, human concern will never become outdated"
+  };
+  
+  function parseEmojiPool(dsl) {
+    var entries = String(dsl || "").split(";");
+    var pool = [];
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i].trim();
+      if (!entry) { continue; }
+      var bar = entry.indexOf("|");
+      if (bar < 1) { continue; }
+      var word = entry.slice(0, bar).trim();
+      var codes = entry.slice(bar + 1).trim().split(/\s+/);
+      var points = [];
+      for (var c = 0; c < codes.length; c++) {
+        var code = parseInt(codes[c], 16);
+        if (!isNaN(code)) { points.push(code); }
+      }
+      if (!word || !points.length) { continue; }
+      pool.push({
+        type: "emoji",
+        word: word,
+        answer: String.fromCodePoint.apply(null, points),
+        options: [],
+        optionWords: []
+      });
+    }
+    return pool;
+  }
+  
+  function parseTextPool(dsl, type) {
+    var entries = String(dsl || "").split(";");
+    var pool = [];
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i].trim();
+      if (!entry) { continue; }
+      var bar = entry.indexOf("|");
+      if (bar < 1) { continue; }
+      var zh = entry.slice(0, bar).trim();
+      var pieces = entry.slice(bar + 1).trim().split("~");
+      var answer = pieces[0].trim();
+      if (!zh || !answer) { continue; }
+      var accept = [];
+      for (var j = 1; j < pieces.length; j++) {
+        var alt = pieces[j].trim();
+        if (alt) { accept.push(alt); }
+      }
+      pool.push({ type: type, zh: zh, answer: answer, accept: accept });
+    }
+    return pool;
+  }
+  
+  /* 3 distractors from the same age pool, topped up from a global emoji pool.
+     Every option keeps the word it came from: the pictures are looked up by word,
+     never by glyph, so the two lists must stay in the same order. */
+  function buildEmojiOptions(pool, backup) {
+    for (var i = 0; i < pool.length; i++) {
+      var entry = pool[i];
+      var seen = {};
+      var pairs = [{ glyph: entry.answer, word: entry.word }];
+      seen[entry.answer] = true;
+      var candidates = shuffle(pool);
+      var c;
+      for (c = 0; c < candidates.length && pairs.length < 4; c++) {
+        if (seen[candidates[c].answer]) { continue; }
+        seen[candidates[c].answer] = true;
+        pairs.push({ glyph: candidates[c].answer, word: candidates[c].word });
+      }
+      if (pairs.length < 4) {
+        var extra = shuffle(backup);
+        for (c = 0; c < extra.length && pairs.length < 4; c++) {
+          if (seen[extra[c].answer]) { continue; }
+          seen[extra[c].answer] = true;
+          pairs.push({ glyph: extra[c].answer, word: extra[c].word });
+        }
+      }
+      pairs = shuffle(pairs);
+      entry.options = [];
+      entry.optionWords = [];
+      for (c = 0; c < pairs.length; c++) {
+        entry.options.push(pairs[c].glyph);
+        entry.optionWords.push(pairs[c].word);
+      }
+    }
+  }
+
+  /* Shuffle the options and their words together; shuffling the two lists separately
+     would point every picture at the wrong word. */
+  function shuffledEmojiOptions(source) {
+    var glyphs = (source.options || []).slice(0, 4);
+    var words = (source.optionWords || []).slice(0, 4);
+    var pairs = [];
+    for (var i = 0; i < glyphs.length; i++) {
+      pairs.push({ glyph: glyphs[i], word: words[i] || "" });
+    }
+    pairs = shuffle(pairs);
+    var out = { options: [], optionWords: [] };
+    for (var j = 0; j < pairs.length; j++) {
+      out.options.push(pairs[j].glyph);
+      out.optionWords.push(pairs[j].word);
+    }
+    return out;
+  }
+  
+  /* The glyph stays in the button as its accessible name; the picture is decoration
+     layered on top of it, so a failed or missing image never removes the choice. */
+  function emojiOptionHtml(action, glyph, word) {
+    return '<button type="button" class="option" data-action="' + action + '" data-value="' +
+      esc(glyph) + '" data-word="' + esc(word) + '">' +
+      '<span class="option-glyph">' + esc(glyph) + '</span></button>';
+  }
+
+  var wordDatabase = {};
+  var questionIndex = {};
+  var emojiBackup = [];
+  var level;
+  
+  for (level = 1; level <= 5; level++) {
+    wordDatabase[level] = parseEmojiPool(EMOJI_DSL[level]);
+    emojiBackup = emojiBackup.concat(wordDatabase[level]);
+  }
+  for (level = 6; level <= 12; level++) {
+    wordDatabase[level] = parseTextPool(SPELL_DSL[level], "spell");
+  }
+  for (level = 13; level <= 18; level++) {
+    wordDatabase[level] = parseTextPool(SENTENCE_DSL[level], "sentence");
+  }
+  for (level = 1; level <= 5; level++) {
+    buildEmojiOptions(wordDatabase[level], emojiBackup);
+  }
+  /* mistakeKey() is the save format, so it stays "type|normalised answer" and ignores word
+     and zh; questionKey() below is the stricter in-paper identity. Two bank entries that
+     share a mistake key would share one counter and one index slot, so the later one must
+     not overwrite the earlier one silently - review would point at the wrong question. */
+  function warn(message) {
+    try {
+      if (typeof console !== "undefined" && console && typeof console.warn === "function") {
+        console.warn(message);
+      }
+    } catch (err) { /* A console that throws must never break boot. */ }
+  }
+
+  function indexWordBank() {
+    for (var level = 1; level <= MAX_AGE; level++) {
+      for (var index = 0; index < wordDatabase[level].length; index++) {
+        var dbQuestion = wordDatabase[level][index];
+        var dbKey = mistakeKey(dbQuestion);
+        if (Object.prototype.hasOwnProperty.call(questionIndex, dbKey)) {
+          warn("Word bank: two questions share the mistake key \"" + dbKey + "\"; the later one is not indexed.");
+          continue;
+        }
+        questionIndex[dbKey] = { age: level, question: dbQuestion };
+      }
+    }
+  }
+
+  /* Development aid: report bank problems in the console, never in the UI. */
+  function auditWordBank() {
+    try {
+      for (var level = 1; level <= MAX_AGE; level++) {
+        var pool = wordDatabase[level] || [];
+        if (!pool.length) { warn("Word bank: age " + level + " has no questions."); continue; }
+        for (var index = 0; index < pool.length; index++) {
+          var entry = pool[index];
+          if (entry.type === "emoji") {
+            if (!entry.options || entry.options.length !== 4) {
+              warn("Word bank: age " + level + " entry \"" + entry.word + "\" has " +
+                (entry.options ? entry.options.length : 0) + " options instead of 4.");
+            }
+          } else if (!normalizeAnswer(entry.answer)) {
+            warn("Word bank: age " + level + " entry \"" + entry.zh + "\" grades as an empty answer.");
+          }
+        }
+      }
+    } catch (err) { /* Auditing is best effort. */ }
+  }
+
+  indexWordBank();
+  auditWordBank();
+
+  /* questionIndex is a plain object, so read it through this guard:
+     a hand-edited save can carry keys such as "constructor". */
+  function lookupQuestion(key) {
+    return Object.prototype.hasOwnProperty.call(questionIndex, key) ? questionIndex[key] : null;
+  }
+
+  /* ================= Study mode ================= */
+  function createStudyQuestion(seedPool) {
+    var source;
+    if (seedPool && seedPool.length) {
+      source = pickRandom(seedPool);
+      if (seedPool.length > 1 && studyState && sameQuestion(source, studyState.question)) {
+        for (var attempt = 0; attempt < 5; attempt++) {
+          var next = pickRandom(seedPool);
+          if (!sameQuestion(next, studyState.question)) { source = next; break; }
+        }
+      }
+    } else {
+      var pool = wordDatabase[state.currentAge] || wordDatabase[1];
+      source = pickRandom(pool);
+    }
+    var question = {
+      type: source.type,
+      word: source.word,
+      zh: source.zh,
+      answer: source.answer,
+      accept: source.accept ? source.accept.slice() : []
+    };
+    if (source.type === "emoji") {
+      var picked = shuffledEmojiOptions(source);
+      question.options = picked.options;
+      question.optionWords = picked.optionWords;
+    }
+    return question;
+  }
+
+  function startStudy(seed) {
+    var seedPool = Array.isArray(seed) && seed.length ? seed.slice() : null;
+    if (quizSession || (state.graduated && !seedPool)) { return; }
+    /* A plain Study would throw the result or review view away, and those are the only copy
+       of what they show. Only the seeded exits ("Practise these N") may leave them. */
+    if (!seedPool && ((view === "result" && resultState) || view === "review")) { return; }
+    resultState = null;
+    studyQuestionSeq += 1;
+    studyState = {
+      qid: studyQuestionSeq,
+      question: createStudyQuestion(seedPool),
+      correct: false,
+      seed: seedPool
+    };
+    view = "study";
+    render();
+  }
+
+  function newStudyQuestion() {
+    if (!studyState) { return; }
+    studyQuestionSeq += 1;
+    studyState = {
+      qid: studyQuestionSeq,
+      question: createStudyQuestion(studyState.seed),
+      correct: false,
+      seed: studyState.seed
+    };
+    renderStudy();
+  }
+
+  function renderStudy() {
+    var card = $("#appCard");
+    if (!card || !studyState) { return; }
+    var q = studyState.question;
+    var body;
+
+    if (q.type === "emoji") {
+      var optionHtml = "";
+      var optionWords = q.optionWords || [];
+      for (var i = 0; i < q.options.length; i++) {
+        optionHtml += emojiOptionHtml("study-emoji", q.options[i], optionWords[i] || "");
+      }
+      body =
+        '<p class="prompt-label">Which picture matches this word?</p>' +
+        '<div class="word-row">' +
+          '<div class="word-xl">' + esc(q.word) + '</div>' +
+          '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(q.word) + '" ' +
+            'aria-label="Hear the word ' + esc(q.word) + '">▶ Hear word</button>' +
+        '</div>' +
+        '<div class="option-grid">' + optionHtml + '</div>' +
+        '<div class="feedback" id="studyFeedback" aria-live="polite"></div>' +
+        '<div class="definition-slot" id="studyDefinition" hidden></div>';
+    } else {
+      var label = q.type === "spell" ? "Spell the word in English" : "Translate this sentence into English";
+      body =
+        '<p class="prompt-label">' + label + '</p>' +
+        '<div class="prompt-zh" lang="zh-CN">' + esc(q.zh) + '</div>' +
+        '<label class="field-label" for="studyInput">Your English answer</label>' +
+        '<div class="input-row">' +
+          '<input class="text-input" id="studyInput" type="text" autocomplete="off" autocapitalize="off" ' +
+            'spellcheck="false" aria-describedby="studyFeedback">' +
+          '<button type="button" class="btn btn-primary" data-action="study-check">Check</button>' +
+        '</div>' +
+        '<div class="feedback" id="studyFeedback" aria-live="polite"></div>' +
+        '<div class="answer-area" id="studyAnswerArea" hidden></div>' +
+        '<div class="definition-slot" id="studyDefinition" hidden></div>';
+    }
+
+    card.setAttribute("aria-labelledby", "cardTitle");
+    card.innerHTML =
+      '<div class="mode-bar">' +
+        '<button type="button" class="link-btn" data-action="back-home">← Back to home</button>' +
+        '<span class="status-chip">Study · Age ' + state.currentAge + '</span>' +
+      '</div>' +
+      '<div class="card-top">' +
+        '<div>' +
+          '<p class="eyebrow">Practice room</p>' +
+          '<h1 id="cardTitle" tabindex="-1">No pressure.<br><span class="title-soft">Grow at your own pace.</span></h1>' +
+        '</div>' +
+      '</div>' +
+      '<div class="question-panel">' + body + '</div>' +
+      '<div class="quiz-actions"><button type="button" class="btn btn-soft" data-action="new-word">New question</button></div>' +
+      '<p class="tiny-note">Practice is unlimited and never changes your age.</p>';
+
+    if (q.type === "emoji") {
+      focusView("study:" + studyState.qid, '[data-action="study-emoji"]');
+      speak(q.word);
+    } else {
+      focusView("study:" + studyState.qid, "#studyInput");
+    }
+    hydrateThumbs();
+  }
+
+  function revealStudyAnswer(q) {
+    var area = $("#studyAnswerArea");
+    if (!area) { return; }
+    area.hidden = false;
+    area.innerHTML =
+      '<span class="score-chip">Answer</span>' +
+      '<strong>' + esc(q.answer) + '</strong>' +
+      '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(q.answer) + '" ' +
+        'aria-label="Hear the correct answer">▶ Hear answer</button>';
+  }
+
+  function submitStudy() {
+    if (!studyState || studyState.correct || quizSession) { return; }
+    var q = studyState.question;
+    if (!q || q.type === "emoji") { return; }
+    var input = $("#studyInput");
+    if (!input) { return; }
+    var feedback = $("#studyFeedback");
+    var value = input.value;
+
+    if (!normalizeAnswer(value)) {
+      if (feedback) {
+        feedback.className = "feedback is-bad";
+        feedback.textContent = "Type an answer first.";
+      }
+      input.focus();
+      return;
+    }
+
+    var correct = isAnswerCorrect(q, value);
+    recordMistake(q, correct);
+    if (feedback) {
+      if (correct) {
+        feedback.className = "feedback is-good";
+        feedback.textContent = "Correct! Well done.";
+      } else {
+        feedback.className = "feedback is-bad";
+        feedback.textContent = "Not quite. Compare with the answer below, then try again.";
+      }
+    }
+    revealStudyAnswer(q);
+    speak(q.answer);
+
+    if (correct) {
+      studyState.correct = true;
+      input.disabled = true;
+      var checkBtn = $('[data-action="study-check"]');
+      if (checkBtn) { checkBtn.disabled = true; }
+      showStudyDefinition(q, studyState.qid);
+      var nextBtn = $('[data-action="new-word"]');
+      if (nextBtn) { nextBtn.focus(); }
+    } else {
+      input.focus();
+    }
+  }
+
+  function handleStudyEmoji(button) {
+    if (!studyState || studyState.correct || !button) { return; }
+    var q = studyState.question;
+    if (!q || q.type !== "emoji") { return; }
+    var value = button.getAttribute("data-value");
+    var feedback = $("#studyFeedback");
+    var correct = value === q.answer;
+    recordMistake(q, correct);
+
+    if (correct) {
+      studyState.correct = true;
+      button.classList.add("is-correct");
+      var options = document.querySelectorAll('[data-action="study-emoji"]');
+      for (var i = 0; i < options.length; i++) { options[i].disabled = true; }
+      if (feedback) {
+        feedback.className = "feedback is-good";
+        feedback.textContent = "Awesome!";
+      }
+      showStudyDefinition(q, studyState.qid);
+      var nextBtn = $('[data-action="new-word"]');
+      if (nextBtn) { nextBtn.focus(); }
+    } else {
+      button.classList.remove("shake");
+      void button.offsetWidth;
+      button.classList.add("shake");
+      if (feedback) {
+        feedback.className = "feedback is-bad";
+        feedback.textContent = "Not that one — try again.";
+      }
+    }
+  }
+  /* ================= Challenge quiz ================= */
+  function copyQuestionForQuiz(source) {
+    var copy = {
+      type: source.type,
+      word: source.word,
+      zh: source.zh,
+      answer: source.answer,
+      accept: source.accept ? source.accept.slice() : []
+    };
+    if (source.type === "emoji") {
+      var quizPicked = shuffledEmojiOptions(source);
+      copy.options = quizPicked.options;
+      copy.optionWords = quizPicked.optionWords;
+    }
+    return copy;
+  }
+
+  function sameQuestion(a, b) {
+    if (!a || !b) { return false; }
+    return a.type === b.type && a.answer === b.answer &&
+      (a.word || "") === (b.word || "") && (a.zh || "") === (b.zh || "");
+  }
+
+  /* Draw from a shuffled bag; reshuffle when the bag runs out. */
+  function drawFromBag(pool, count) {
+    if (!pool || !pool.length) { pool = (wordDatabase && wordDatabase[1]) || []; }
+    if (!pool.length) { return []; }
+    var picks = [];
+    var bag = [];
+    for (var i = 0; i < count; i++) {
+      if (!bag.length) { bag = shuffle(pool); }
+      picks.push(bag.shift());
+    }
+    return picks;
+  }
+
+  function questionKey(question) {
+    return question.type + "|" + question.answer + "|" + (question.word || "") + "|" + (question.zh || "");
+  }
+
+  /* Review slots prefer active mistakes: current age and below first, then the rest. */
+  function collectMistakeQuestions(limit, used) {
+    var priority = [];
+    var others = [];
+    var keys = Object.keys(state.mistakes || {});
+    for (var i = 0; i < keys.length; i++) {
+      var mistakeId = keys[i];
+      var saved = state.mistakes[mistakeId];
+      var resolved = resolveMistake(mistakeId, saved);
+      if (!resolved) { continue; }
+      var entry = { age: resolved.age, question: resolved.question, count: saved.count };
+      if (resolved.age <= state.currentAge) { priority.push(entry); } else { others.push(entry); }
+    }
+    function byCount(a, b) { return b.count - a.count; }
+    priority.sort(byCount);
+    others.sort(byCount);
+    var ordered = priority.concat(others);
+    var picks = [];
+    for (var j = 0; j < ordered.length && picks.length < limit; j++) {
+      var key = questionKey(ordered[j].question);
+      if (used[key]) { continue; }
+      used[key] = true;
+      picks.push(ordered[j].question);
+    }
+    return picks;
+  }
+
+  /* Top up unused review slots with the original random bag, skipping repeats. */
+  function fillReviewQuestions(need, used) {
+    var age = state.currentAge;
+    var youngerAges = [];
+    var i;
+    for (i = 1; i < age; i++) {
+      if (wordDatabase[i] && wordDatabase[i].length) { youngerAges.push(i); }
+    }
+    if (!youngerAges.length) { youngerAges.push(1); }
+    youngerAges = shuffle(youngerAges);
+    var bags = {};
+    for (i = 0; i < youngerAges.length; i++) {
+      bags[youngerAges[i]] = shuffle(wordDatabase[youngerAges[i]]);
+    }
+    var picks = [];
+    var spins = 0;
+    while (picks.length < need && spins < 400) {
+      var sourceAge = youngerAges[spins % youngerAges.length];
+      spins += 1;
+      if (!bags[sourceAge].length) { bags[sourceAge] = shuffle(wordDatabase[sourceAge]); }
+      var candidate = bags[sourceAge].shift();
+      var key = questionKey(candidate);
+      if (used[key]) { continue; }
+      used[key] = true;
+      picks.push(candidate);
+    }
+    if (picks.length < need) {
+      var leftovers = [];
+      for (i = 0; i < youngerAges.length; i++) {
+        leftovers = leftovers.concat(shuffle(wordDatabase[youngerAges[i]]));
+      }
+      for (i = 0; i < leftovers.length && picks.length < need; i++) {
+        var leftoverKey = questionKey(leftovers[i]);
+        if (used[leftoverKey]) { continue; }
+        used[leftoverKey] = true;
+        picks.push(leftovers[i]);
+      }
+    }
+    return picks;
+  }
+
+  function buildQuizQuestions() {
+    var age = state.currentAge;
+    var current = wordDatabase[age] || wordDatabase[1];
+    var plan = quizPlan(age);
+    var total = plan.total;
+    var currentCount = Math.min(plan.current, current.length);
+    if (age === 1) {
+      /* Age 1 has no review pool, so every slot comes from the current level. */
+      currentCount = Math.min(total, current.length);
+    }
+    var reviewCount = Math.max(0, total - currentCount);
+    var picks = drawFromBag(current, currentCount);
+    var used = {};
+    var i;
+
+    for (i = 0; i < picks.length; i++) {
+      used[questionKey(picks[i])] = true;
+    }
+    if (reviewCount > 0) {
+      var reviewPicks = collectMistakeQuestions(reviewCount, used);
+      if (reviewPicks.length < reviewCount) {
+        reviewPicks = reviewPicks.concat(fillReviewQuestions(reviewCount - reviewPicks.length, used));
+      }
+      for (i = 0; i < reviewPicks.length; i++) { picks.push(reviewPicks[i]); }
+    }
+
+    var questions = [];
+    for (i = 0; i < picks.length; i++) {
+      questions.push(copyQuestionForQuiz(picks[i]));
+    }
+    return shuffle(questions);
+  }
+
+  function startQuiz() {
+    if (!state || state.graduated || quizSession || !quizAvailable()) { return; }
+    quizSession = {
+      questions: buildQuizQuestions(),
+      index: 0,
+      score: 0,
+      answered: false,
+      responses: []
+    };
+    resultState = null;
+    studyState = null;
+    view = "quiz";
+    render();
+  }
+
+  function renderQuiz() {
+    if (!quizSession) { return; }
+    var card = $("#appCard");
+    if (!card) { return; }
+    var session = quizSession;
+    var q = session.questions[session.index];
+    if (!q) { return; }
+    var number = session.index + 1;
+    var total = session.questions.length;
+    var body;
+
+    if (q.type === "emoji") {
+      var optionHtml = "";
+      var optionWords = q.optionWords || [];
+      for (var i = 0; i < q.options.length; i++) {
+        optionHtml += emojiOptionHtml("quiz-emoji", q.options[i], optionWords[i] || "");
+      }
+      body =
+        '<p class="prompt-label">Which picture matches this word?</p>' +
+        '<div class="word-row">' +
+          '<div class="word-xl">' + esc(q.word) + '</div>' +
+          '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(q.word) + '" ' +
+            'aria-label="Hear the word ' + esc(q.word) + '">▶ Hear word</button>' +
+        '</div>' +
+        '<div class="option-grid">' + optionHtml + '</div>';
+    } else {
+      var label = q.type === "spell" ? "Spell the word in English" : "Translate this sentence into English";
+      body =
+        '<p class="prompt-label">' + label + '</p>' +
+        '<div class="prompt-zh" lang="zh-CN">' + esc(q.zh) + '</div>' +
+        '<label class="field-label" for="quizInput">Your English answer</label>' +
+        '<div class="input-row">' +
+          '<input class="text-input" id="quizInput" type="text" autocomplete="off" autocapitalize="off" ' +
+            'spellcheck="false" aria-describedby="quizFeedback">' +
+          '<button type="button" class="btn btn-primary" data-action="quiz-check">Check</button>' +
+        '</div>';
+    }
+
+    card.setAttribute("aria-labelledby", "cardTitle");
+    card.innerHTML =
+      '<div class="mode-bar">' +
+        '<span class="status-chip">Challenge · ' + total + ' questions · every answer must be correct</span>' +
+        '<span class="score-chip">Score <strong id="quizScore">' + session.score + '</strong> / ' +
+          total + '</span>' +
+      '</div>' +
+      '<div class="card-top">' +
+        '<div>' +
+          '<p class="eyebrow">Challenge</p>' +
+          '<h1 id="cardTitle" tabindex="-1">Question ' + number +
+            ' <span class="title-soft">/ ' + total + '</span></h1>' +
+        '</div>' +
+      '</div>' +
+      '<div class="progress-line" aria-hidden="true"><span style="width:' +
+        Math.round((number / total) * 100) + '%"></span></div>' +
+      '<div class="question-panel quiz-q">' + body + '</div>' +
+      '<div class="feedback" id="quizFeedback" aria-live="polite"></div>' +
+      '<div class="quiz-actions">' +
+        '<button type="button" class="btn btn-primary" id="quizNext" data-action="quiz-next" hidden>Next question</button>' +
+        '<button type="button" class="btn btn-ghost btn-small" data-action="quiz-exit">Exit quiz</button>' +
+      '</div>' +
+      '<p class="type-hint">Your first answer counts. The question locks once you submit.</p>';
+
+    if (q.type === "emoji") {
+      focusView("quiz:" + session.index, '[data-action="quiz-emoji"]');
+      speak(q.word);
+    } else {
+      focusView("quiz:" + session.index, "#quizInput");
+    }
+    hydrateThumbs();
+  }
+
+  function answerButtonHtml(answer) {
+    return '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(answer) + '" ' +
+      'aria-label="Hear the correct answer">▶ Hear answer</button>';
+  }
+
+  function completeQuizAnswerUI(q, isCorrect) {
+    if (!quizSession) { return; }
+    var feedback = $("#quizFeedback");
+    var next = $("#quizNext");
+    var scoreEl = $("#quizScore");
+    if (scoreEl) { scoreEl.textContent = String(quizSession.score); }
+
+    if (feedback) {
+      if (isCorrect) {
+        feedback.className = "feedback is-good";
+        feedback.innerHTML = "Correct!" + (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
+      } else {
+        feedback.className = "feedback is-bad";
+        feedback.innerHTML = 'Not quite. The answer is <span class="answer">' + esc(q.answer) + '</span>' +
+          (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
+      }
+    }
+
+    if (next) {
+      next.hidden = false;
+      next.textContent = quizSession.index >= quizSession.questions.length - 1 ? "See results" : "Next question";
+      next.focus();
+    }
+  }
+
+  function handleQuizEmoji(button) {
+    if (!quizSession || quizSession.answered || !button) { return; }
+    var q = quizSession.questions[quizSession.index];
+    if (!q || q.type !== "emoji") { return; }
+    var value = button.getAttribute("data-value") || "";
+    var correct = value === q.answer;
+
+    quizSession.answered = true;
+    quizSession.responses[quizSession.index] = value;
+    if (correct) { quizSession.score += 1; }
+    recordMistake(q, correct);
+
+    var options = document.querySelectorAll('[data-action="quiz-emoji"]');
+    for (var i = 0; i < options.length; i++) {
+      options[i].disabled = true;
+      if (options[i].getAttribute("data-value") === q.answer) {
+        options[i].classList.add("is-correct");
+      } else if (options[i] === button) {
+        options[i].classList.add("is-wrong");
+      }
+    }
+    completeQuizAnswerUI(q, correct);
+  }
+
+  function submitQuiz() {
+    if (!quizSession || quizSession.answered) { return; }
+    var q = quizSession.questions[quizSession.index];
+    if (!q || q.type === "emoji") { return; }
+    var input = $("#quizInput");
+    if (!input) { return; }
+    var value = input.value;
+
+    if (!normalizeAnswer(value)) {
+      var emptyFeedback = $("#quizFeedback");
+      if (emptyFeedback) {
+        emptyFeedback.className = "feedback is-bad";
+        emptyFeedback.textContent = "Type an answer first.";
+      }
+      input.focus();
+      return;
+    }
+
+    quizSession.answered = true;
+    quizSession.responses[quizSession.index] = value;
+    var correct = isAnswerCorrect(q, value);
+    if (correct) { quizSession.score += 1; }
+    recordMistake(q, correct);
+
+    input.disabled = true;
+    var checkBtn = $('[data-action="quiz-check"]');
+    if (checkBtn) { checkBtn.disabled = true; }
+    completeQuizAnswerUI(q, correct);
+    speak(q.answer);
+  }
+
+  function nextQuizQuestion() {
+    if (!quizSession || !quizSession.answered) { return; }
+    if (quizSession.index >= quizSession.questions.length - 1) {
+      finishQuiz();
+      return;
+    }
+    quizSession.index += 1;
+    quizSession.answered = false;
+    renderQuiz();
+  }
+
+  function finishQuiz() {
+    if (!quizSession) { return; }
+    var session = quizSession;
+    var score = session.score;
+    var total = session.questions.length;
+    var passed = total > 0 && score >= total;
+
+    if (passed && state.currentAge >= MAX_AGE) {
+      state.graduated = true;
+    } else if (passed) {
+      state.currentAge = Math.min(MAX_AGE, state.currentAge + 1);
+    }
+
+    var items = [];
+    for (var i = 0; i < session.questions.length; i++) {
+      var q = session.questions[i];
+      var given = session.responses[i] == null ? "" : session.responses[i];
+      var correct = q.type === "emoji" ? given === q.answer : isAnswerCorrect(q, given);
+      items.push({ question: q, given: given, correct: correct });
+    }
+    resultSeq += 1;
+    resultState = { passed: passed, score: score, items: items };
+
+    save();
+    quizSession = null;
+    studyState = null;
+    view = "result";
+    render();
+  }
+
+  function renderResult() {
+    if (!resultState) { return; }
+    var card = $("#appCard");
+    if (!card) { return; }
+    var items = resultState.items;
+    var total = items.length;
+    var wrongCount = 0;
+    var listHtml = "";
+
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var q = item.question;
+      if (!item.correct) { wrongCount += 1; }
+      var prompt = q.type === "emoji" ? q.word : q.zh;
+      var promptAttr = q.type === "emoji" ? "" : ' lang="zh-CN"';
+      var typeLabel = q.type === "emoji" ? "Picture" : (q.type === "spell" ? "Spell" : "Sentence");
+      var given = String(item.given == null || item.given === "" ? "—" : item.given);
+      var spoken = q.type === "emoji" ? q.word : q.answer;
+      listHtml +=
+        '<li class="result-item ' + (item.correct ? "is-correct" : "is-wrong") + '">' +
+          '<div class="result-top">' +
+            '<span class="result-no">' + (i + 1) + '</span>' +
+            '<span class="result-type">' + typeLabel + '</span>' +
+            '<span class="result-tag">' + (item.correct ? "Correct" : "Wrong") + '</span>' +
+          '</div>' +
+          '<p class="result-prompt"' + promptAttr + '>' + esc(prompt) + '</p>' +
+          '<p class="result-line">Your answer: <strong>' + esc(given) + '</strong></p>' +
+          '<p class="result-line">Correct answer: <strong>' + esc(q.answer) + '</strong> ' +
+            answerButtonHtml(spoken) + '</p>' +
+          '<div class="definition-slot" id="defSlot' + i + '" hidden></div>' +
+        '</li>';
+    }
+
+    var practiceLabel = wrongCount
+      ? "Practise these " + wrongCount
+      : "Nothing to practise";
+    /* Definitions are optional extras, so they are only loaded on request and only for
+       the missed single-word questions - never in bulk. */
+    var lookupTargets = collectLookupTargets();
+    var lookupHtml = lookupTargets.length
+      ? '<button type="button" class="btn btn-ghost" data-action="result-definitions">Show ' +
+        lookupTargets.length + ' word meaning' + (lookupTargets.length === 1 ? "" : "s") + '</button>'
+      : "";
+    var retryHtml = state.graduated
+      ? ""
+      : '<button type="button" class="btn btn-ghost" data-action="result-retry">' +
+        (resultState.passed ? "Next stage" : "Try again") + '</button>';
+    var footnoteHtml = wrongCount
+      ? '<p class="type-hint">These questions are now in your review list — keep practising from the home screen.</p>'
+      : '<p class="type-hint">Perfect run — nothing was added to your review list. Keep it up.</p>';
+    card.setAttribute("aria-labelledby", "cardTitle");
+    card.innerHTML =
+      '<div class="mode-bar">' +
+        '<span class="status-chip">Challenge review</span>' +
+        '<span class="score-chip">Score <strong>' + resultState.score + '</strong> / ' + total + '</span>' +
+      '</div>' +
+      '<div class="card-top">' +
+        '<div>' +
+          '<p class="eyebrow">' + (resultState.passed ? "Perfect run" : "Not yet") + '</p>' +
+          '<h1 id="cardTitle" tabindex="-1">' +
+            (resultState.passed ? "Perfect run!" : "Not yet — every answer must be correct.") +
+            '<br><span class="title-soft">' + resultState.score + ' / ' + total + ' correct.</span></h1>' +
+        '</div>' +
+      '</div>' +
+      '<ul class="result-list" aria-label="Question by question review">' + listHtml + '</ul>' +
+      '<div class="quiz-actions">' +
+        '<button type="button" class="btn btn-soft" data-action="result-practice"' + (wrongCount ? "" : " disabled") + '>' +
+          practiceLabel + '</button>' +
+        lookupHtml +
+        '<button type="button" class="btn btn-primary" data-action="result-continue">Continue</button>' +
+        retryHtml +
+      '</div>' +
+      footnoteHtml;
+    focusView("result:" + resultSeq, "#cardTitle");
+  }
+
+  function practiseResultMistakes() {
+    if (!resultState) { return; }
+    var seed = [];
+    for (var i = 0; i < resultState.items.length; i++) {
+      if (!resultState.items[i].correct) {
+        seed.push(copyQuestionForQuiz(resultState.items[i].question));
+      }
+    }
+    if (!seed.length) { return; }
+    startStudy(seed);
+  }
+
+  function continueFromResult() {
+    resultState = null;
+    view = state.graduated ? "certificate" : "home";
+    render();
+  }
+
+  function retryResult() {
+    if (!state || state.graduated || quizSession) { return; }
+    resultState = null;
+    startQuiz();
+  }
+
+  function requestExitQuiz() {
+    if (!quizSession) { return; }
+    openConfirm(
+      "Exit this challenge?",
+      "Your answers so far will be discarded. This attempt ends here, but mistakes you already answered stay in your review list.",
+      "Exit challenge",
+      abandonQuiz
+    );
+  }
+
+  function abandonQuiz() {
+    if (!quizSession) { return; }
+    quizSession = null;
+    studyState = null;
+    view = "home";
+    render();
+  }
+
+  /* ================= Text to speech ================= */
+  function canSpeak() {
+    return typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      typeof window.SpeechSynthesisUtterance === "function";
+  }
+
+  function speak(text) {
+    if (!text || !canSpeak()) { return; }
+    try {
+      window.speechSynthesis.cancel();
+      var utterance = new SpeechSynthesisUtterance(String(text));
+      utterance.lang = "en-US";
+      utterance.rate = 0.85;
+      window.speechSynthesis.speak(utterance);
+    } catch (err) { /* Speech is optional; the app keeps working without it. */ }
+  }
+
+  /* ================= Dictionary lookup (optional enhancement) ================= */
+  /* Definitions are supplementary only: Study shows one after a correct answer and the
+     result page can load a few for missed words. Nothing here touches grading or the
+     save, and every failure path ends in showing nothing at all. */
+  var DEF_CACHE_KEY = "els_def_cache";
+  var DEF_CACHE_MAX = 160;
+  var DEF_NETWORK_BUDGET = 12;   /* real requests per page load; cache hits are free */
+  var DEF_RESULT_LIMIT = 5;
+  var DEF_API = "https://api.dictionaryapi.dev/api/v2/entries/en/";
+  var defCache = {};
+  var defCacheDirty = false;
+  var defNetworkLeft = DEF_NETWORK_BUDGET;
+
+  function loadDefCache() {
+    try {
+      var raw = localStorage.getItem(DEF_CACHE_KEY);
+      if (!raw) { return; }
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) { defCache = parsed; }
+    } catch (err) { defCache = {}; }
+  }
+
+  function persistDefCache() {
+    if (!defCacheDirty) { return; }
+    defCacheDirty = false;
+    try {
+      var keys = Object.keys(defCache);
+      if (keys.length > DEF_CACHE_MAX) {
+        /* Insertion order is a good enough eviction order for a helper cache. */
+        for (var i = 0; i < keys.length - DEF_CACHE_MAX; i++) { delete defCache[keys[i]]; }
+      }
+      localStorage.setItem(DEF_CACHE_KEY, JSON.stringify(defCache));
+    } catch (err) { /* A full or blocked storage must never break the app. */ }
+  }
+
+  /* Only single words are worth a lookup: emoji words and spelling answers. Sentences,
+     multi-word phrases and anything with digits or symbols are skipped rather than sent
+     to the API, because cleaning them up would query a different word. */
+  function definitionWord(question) {
+    if (!question) { return ""; }
+    var raw = question.type === "emoji" ? question.word : (question.type === "spell" ? question.answer : "");
+    var word = String(raw || "").trim().toLowerCase();
+    if (!word || word.indexOf(" ") > -1) { return ""; }
+    var cleaned = word.replace(/[^a-z'-]/g, "");
+    return cleaned === word ? cleaned : "";
+  }
+
+  function safeUrl(value) {
+    var url = String(value || "");
+    return /^https?:\/\//i.test(url) ? url : "";
+  }
+
+  function normalizeDictEntry(data) {
+    if (!Array.isArray(data) || !data.length || !data[0] || typeof data[0] !== "object") { return null; }
+    var root = data[0];
+    var entry = { word: String(root.word || ""), phonetic: "", meanings: [], source: "" };
+    var phonetics = Array.isArray(root.phonetics) ? root.phonetics : [];
+    for (var p = 0; p < phonetics.length && !entry.phonetic; p++) {
+      if (phonetics[p] && typeof phonetics[p].text === "string" && phonetics[p].text) {
+        entry.phonetic = phonetics[p].text;
+      }
+    }
+    if (!entry.phonetic && typeof root.phonetic === "string") { entry.phonetic = root.phonetic; }
+
+    var meanings = Array.isArray(root.meanings) ? root.meanings : [];
+    for (var m = 0; m < meanings.length && entry.meanings.length < 2; m++) {
+      var meaning = meanings[m];
+      if (!meaning || typeof meaning !== "object") { continue; }
+      var defs = Array.isArray(meaning.definitions) ? meaning.definitions : [];
+      var lines = [];
+      for (var d = 0; d < defs.length && lines.length < 2; d++) {
+        var def = defs[d];
+        if (!def || typeof def.definition !== "string" || !def.definition) { continue; }
+        lines.push({
+          text: def.definition,
+          example: typeof def.example === "string" ? def.example : ""
+        });
+      }
+      if (!lines.length) { continue; }
+      entry.meanings.push({ partOfSpeech: String(meaning.partOfSpeech || ""), lines: lines });
+    }
+
+    var sources = Array.isArray(root.sourceUrls) ? root.sourceUrls : [];
+    for (var s = 0; s < sources.length && !entry.source; s++) {
+      entry.source = safeUrl(sources[s]);
+    }
+    return entry.meanings.length ? entry : null;
+  }
+
+  function fetchDefinition(word) {
+    var key = definitionWord({ type: "spell", answer: word });
+    if (!key) { return Promise.resolve(null); }
+    if (Object.prototype.hasOwnProperty.call(defCache, key)) { return Promise.resolve(defCache[key]); }
+    if (defNetworkLeft <= 0 || typeof fetch !== "function") { return Promise.resolve(null); }
+    defNetworkLeft -= 1;
+    return fetch(DEF_API + encodeURIComponent(key))
+      .then(function (response) {
+        if (!response) { return { retry: true }; }
+        /* A rate-limited request is not cached, so the word can be looked up later. */
+        if (response.status === 429) { return { retry: true }; }
+        if (!response.ok) { return { miss: true }; }
+        return response.json().then(function (data) { return { data: data }; });
+      })
+      .then(function (outcome) {
+        if (!outcome || outcome.retry) { return null; }
+        var entry = outcome.miss ? null : normalizeDictEntry(outcome.data);
+        defCache[key] = entry;   /* null means "known to have no entry" */
+        defCacheDirty = true;
+        persistDefCache();
+        return entry;
+      })
+      .catch(function () { return null; });   /* offline, blocked or CORS: stay silent */
+  }
+
+  function definitionHtml(entry) {
+    var html = '<div class="definition-box" role="note">' +
+      '<p class="definition-head">' + esc(entry.word) +
+      (entry.phonetic ? ' <span class="definition-phonetic">' + esc(entry.phonetic) + '</span>' : "") +
+      '</p>';
+    for (var m = 0; m < entry.meanings.length; m++) {
+      var meaning = entry.meanings[m];
+      html += '<p class="definition-pos">' + esc(meaning.partOfSpeech || "meaning") + '</p>' +
+        '<ul class="definition-list">';
+      for (var l = 0; l < meaning.lines.length; l++) {
+        html += '<li>' + esc(meaning.lines[l].text);
+        if (meaning.lines[l].example) {
+          html += ' <span class="definition-example">“' + esc(meaning.lines[l].example) + '”</span>';
+        }
+        html += '</li>';
+      }
+      html += '</ul>';
+    }
+    html += '<p class="definition-source">Definition from Wiktionary via the Free Dictionary API (CC BY-SA 3.0)';
+    if (entry.source) {
+      html += ' — <a href="' + esc(entry.source) + '" target="_blank" rel="noopener noreferrer">source</a>';
+    }
+    return html + '.</p></div>';
+  }
+
+  function loadDefinitionInto(slotId, question, isCurrent) {
+    var slot = document.getElementById(slotId);
+    var word = definitionWord(question);
+    if (!slot || !word) { return; }
+    slot.hidden = false;
+    slot.innerHTML = '<p class="definition-loading">Looking up “' + esc(word) + '”…</p>';
+    fetchDefinition(word).then(function (entry) {
+      /* The view may have moved on while the request was in flight. */
+      if (!isCurrent()) { return; }
+      var live = document.getElementById(slotId);
+      if (!live) { return; }
+      live.innerHTML = entry
+        ? definitionHtml(entry)
+        : '<p class="definition-note">No dictionary entry for “' + esc(word) + '” right now.</p>';
+    });
+  }
+
+  function showStudyDefinition(question, qid) {
+    loadDefinitionInto("studyDefinition", question, function () {
+      return !!studyState && studyState.qid === qid;
+    });
+  }
+
+  function collectLookupTargets() {
+    var list = [];
+    if (!resultState) { return list; }
+    for (var i = 0; i < resultState.items.length && list.length < DEF_RESULT_LIMIT; i++) {
+      var item = resultState.items[i];
+      if (item.correct || !definitionWord(item.question)) { continue; }
+      list.push({ slotId: "defSlot" + i, question: item.question });
+    }
+    return list;
+  }
+
+  function showResultDefinitions() {
+    var targets = collectLookupTargets();
+    if (!targets.length) { return; }
+    var seq = resultSeq;
+    for (var i = 0; i < targets.length; i++) {
+      loadDefinitionInto(targets[i].slotId, targets[i].question, function () {
+        return resultSeq === seq && !!resultState;
+      });
+    }
+    var button = $('[data-action="result-definitions"]');
+    if (button) { button.disabled = true; }
+  }
+
+  /* ================= Picture lookup ================= */
+  /* Online-only decoration. Every emoji option tries to show a Fluent Emoji 3D picture
+     from Iconify instead of the system glyph; the glyph is always rendered underneath, so
+     a missing picture, a blocked host or an offline device simply keeps the emoji.
+     Nothing here touches grading, the paper or the save. */
+  var THUMB_DSL = "hat|womans-hat;shoe|running-shoe;sock|socks;shirt|t-shirt;pants|jeans;bed|bed;chair|chair;door|door;window|window;cup|cup-with-straw;spoon|spoon;fork|fork-and-knife;knife|kitchen-knife;plate|fork-and-knife-with-plate;egg|egg;rice|cooked-rice;soup|pot-of-food;candy|candy;chocolate|chocolate-bar;water|droplet;grass|herb;stone|rock;wind|wind-face;storm|cloud-with-lightning-and-rain;lightning|high-voltage;fog|fog;tornado|tornado;tent|tent;key|key;lock|locked;clock|one-oclock;watch|watch;phone|mobile-phone;camera|camera;lamp|light-bulb;candle|candle;mirror|mirror;broom|broom;basket|basket;bucket|bucket;deer|deer;zebra|zebra;giraffe|giraffe;kangaroo|kangaroo;panda|panda;koala|koala;penguin|penguin;seal|seal;bat|bat;spider|spider;ant|ant;snail|snail;worm|worm;crab|crab;shrimp|shrimp;octopus|octopus;jellyfish|jellyfish;shark|shark;crocodile|crocodile;lizard|lizard;noodle|steaming-bowl;dumpling|dumpling;sandwich|sandwich;taco|taco;popcorn|popcorn;honey|honey-pot;salt|salt;tea|teacup-without-handle;coffee|hot-beverage;juice|beverage-box;ice|ice;butter|butter;pear|pear;kiwi|kiwi-fruit;coconut|coconut;mango|mango;avocado|avocado;eggplant|eggplant;potato|potato;tomato|tomato;factory|factory;church|church;bank|bank;hotel|hotel;store|convenience-store;office|office-building;road|motorway;traffic light|vertical-traffic-light;ambulance|ambulance;fire engine|fire-engine;police car|police-car;taxi|taxi;truck|delivery-truck;tractor|tractor;helicopter|helicopter;boat|sailboat;anchor|anchor;compass|compass;map|world-map;ticket|ticket;coat|coat;dress|dress;scarf|scarf;necktie|necktie;jar|jar;teapot|teapot;ladder|ladder;soap|soap;toothbrush|toothbrush;bowl|bowl-with-spoon;sun|sun;cloud|cloud;rainbow|rainbow;snowflake|snowflake;tree|deciduous-tree;flower|white-flower;leaf|leaf-fluttering-in-wind;campfire|camping;backpack|backpack;flashlight|flashlight;rabbit|rabbit;fox|fox;bear|bear;lion|lion;tiger|tiger;monkey|monkey;elephant|elephant;owl|owl;bee|honeybee;butterfly|butterfly;apple|red-apple;banana|banana;orange|tangerine;strawberry|strawberry;watermelon|watermelon;lemon|lemon;peach|peach;carrot|carrot;onion|onion;broccoli|broccoli;school|school;hospital|hospital;cinema|cinema;station|station;bus|bus;train|train;bicycle|bicycle;rocket|rocket;fountain|fountain;flag|triangular-flag";
+  var THUMB_API = "https://api.iconify.design/fluent-emoji/";
+  var THUMB_HEIGHT = 128;
+  var thumbIndex = {};
+  var thumbFailed = {};
+
+  function indexThumbs() {
+    var entries = THUMB_DSL.split(";");
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i].trim();
+      if (!entry) { continue; }
+      var bar = entry.indexOf("|");
+      if (bar < 1) { continue; }
+      var word = entry.slice(0, bar).trim().toLowerCase();
+      var name = entry.slice(bar + 1).trim();
+      if (!word || !name) { continue; }
+      thumbIndex[word] = name;
+    }
+  }
+
+  function thumbName(word) {
+    var key = String(word || "").trim().toLowerCase();
+    if (!key) { return ""; }
+    return Object.prototype.hasOwnProperty.call(thumbIndex, key) ? thumbIndex[key] : "";
+  }
+
+  function thumbUrl(name) {
+    if (!/^[a-z0-9-]+$/.test(name)) { return ""; }
+    return THUMB_API + name + ".svg?height=" + THUMB_HEIGHT;
+  }
+
+  /* Offline is decided by the browser, not by a failed request: a failed picture only
+     falls back to the emoji, while an offline device never even tries. */
+  function thumbsOnline() {
+    return typeof navigator === "undefined" || navigator.onLine !== false;
+  }
+
+  function attachThumb(button) {
+    if (!button || button.getAttribute("data-thumb") === "1") { return; }
+    var word = button.getAttribute("data-word") || "";
+    var name = thumbName(word);
+    if (!name || thumbFailed[word] || !thumbsOnline()) { return; }
+    var url = thumbUrl(name);
+    if (!url) { return; }
+    button.setAttribute("data-thumb", "1");
+    var image = new Image();
+    image.className = "option-photo";
+    image.alt = "";
+    image.setAttribute("aria-hidden", "true");
+    image.onload = function () {
+      /* The view may have moved on while the picture was loading. */
+      if (!button.isConnected) { return; }
+      button.appendChild(image);
+      button.classList.add("has-photo");
+    };
+    image.onerror = function () { thumbFailed[word] = true; };
+    image.src = url;
+  }
+
+  function hydrateThumbs() {
+    updateNetChip();
+    if (!thumbsOnline()) { return; }
+    var buttons = document.querySelectorAll(".option[data-word]");
+    for (var i = 0; i < buttons.length; i++) { attachThumb(buttons[i]); }
+  }
+
+  function updateNetChip() {
+    var chip = document.getElementById("netChip");
+    if (!chip) { return; }
+    chip.hidden = thumbsOnline();
+  }
+
+  function bindNetworkWatch() {
+    updateNetChip();
+    if (typeof window === "undefined" || !window.addEventListener) { return; }
+    window.addEventListener("online", function () { hydrateThumbs(); });
+    window.addEventListener("offline", updateNetChip);
+  }
+
+  indexThumbs();
+
+  /* ================= Events ================= */
+  function requestReset() {
+    openConfirm(
+      "Reset everything?",
+      "This clears your age, mistakes, theme choice and certificate. You will start again at age 1.",
+      "Reset",
+      resetAll
+    );
+  }
+
+  function requestStartOver() {
+    openConfirm(
+      "Start over from age 1?",
+      "This removes your graduation certificate and all progress. This cannot be undone.",
+      "Start Over",
+      resetAll
+    );
+  }
+
+  function resetAll() {
+    try { localStorage.removeItem(KEY); } catch (err) { /* storage may be unavailable */ }
+    state = defaultState();
+    studyState = null;
+    quizSession = null;
+    resultState = null;
+    view = "home";
+    applyTheme();
+    render();
+  }
+
+  function handleAction(action, element) {
+    if (!action) { return; }
+    switch (action) {
+      case "start-study": startStudy(); break;
+      case "start-quiz": startQuiz(); break;
+      case "theme": cycleTheme(); break;
+      case "reset": requestReset(); break;
+      case "start-over": requestStartOver(); break;
+      case "open-review": openReview(); break;
+      case "review-practice": practiseReviewList(); break;
+      case "back-home":
+        if (quizSession) { break; }
+        studyState = null;
+        view = "home";
+        render();
+        break;
+      case "new-word": newStudyQuestion(); break;
+      case "study-check": submitStudy(); break;
+      case "study-emoji": handleStudyEmoji(element); break;
+      case "quiz-emoji": handleQuizEmoji(element); break;
+      case "quiz-check": submitQuiz(); break;
+      case "quiz-next": nextQuizQuestion(); break;
+      case "quiz-exit": requestExitQuiz(); break;
+      case "result-practice": practiseResultMistakes(); break;
+      case "result-definitions": showResultDefinitions(); break;
+      case "result-retry": retryResult(); break;
+      case "result-continue": continueFromResult(); break;
+      case "speak": speak(element.getAttribute("data-speak")); break;
+      case "confirm-cancel": closeConfirm(); break;
+      case "confirm-ok": runConfirm(); break;
+    }
+  }
+
+  document.addEventListener("click", function (event) {
+    var element = event.target && event.target.closest ? event.target.closest("[data-action]") : null;
+    if (!element || element.disabled) { return; }
+    handleAction(element.getAttribute("data-action"), element);
+  });
+
+  document.addEventListener("input", function (event) {
+    var input = event.target;
+    if (!input || input.id !== "certName") { return; }
+    var value = String(input.value || "").slice(0, CERT_NAME_MAX);
+    state.certName = value;
+    save();
+    var display = $("#certNameDisplay");
+    if (display) { display.textContent = value.trim() || "Your Name"; }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    var tab = event.key === "Tab" || event.keyCode === 9;
+    if (tab && trapDialogTab(event)) { return; }
+
+    var enter = event.key === "Enter" || event.keyCode === 13;
+    if (enter && event.target && event.target.id === "studyInput") {
+      event.preventDefault();
+      submitStudy();
+      return;
+    }
+    if (enter && event.target && event.target.id === "quizInput") {
+      event.preventDefault();
+      submitQuiz();
+      return;
+    }
+
+    var escape = event.key === "Escape" || event.keyCode === 27;
+    if (escape) {
+      var confirmOverlay = $("#confirmOverlay");
+      if (confirmOverlay && !confirmOverlay.hidden) { closeConfirm(); return; }
+    }
+  });
+
+  (function bindOverlayDismiss() {
+    var confirmOverlay = $("#confirmOverlay");
+    if (confirmOverlay) {
+      confirmOverlay.addEventListener("click", function (event) {
+        if (event.target === confirmOverlay) { closeConfirm(); }
+      });
+    }
+  })();
+
+  /* ================= Boot ================= */
+  state = loadState();
+  migrateMistakeKeys();
+  loadDefCache();
+  applyTheme();
+  render();
+  bindNetworkWatch();
+})();
+</script>
+</body>
+</html>

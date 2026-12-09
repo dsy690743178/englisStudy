@@ -1,0 +1,98 @@
+"""Python side of the QA harness.
+
+The app is plain JavaScript, so the tests drive the real implementation: a Node
+process loads index.html, extracts the app script and answers commands over
+stdin/stdout. Nothing here re-implements app logic, so a test can never pass
+against a copy that has drifted away from the shipped file.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import subprocess
+from typing import Any, Dict, Iterable, List, Optional
+
+QA_DIR = pathlib.Path(__file__).resolve().parent
+PROJECT_ROOT = QA_DIR.parents[1]
+APP_PATH = pathlib.Path(os.environ.get("ELS_APP_PATH") or (PROJECT_ROOT / "index.html"))
+HARNESS_PATH = QA_DIR / "harness.js"
+
+
+class HarnessError(RuntimeError):
+    """The harness process failed or answered with an error."""
+
+
+class App:
+    """A live handle on the app's JavaScript."""
+
+    def __init__(self, app_path: Optional[pathlib.Path] = None, node: Optional[str] = None):
+        self.app_path = pathlib.Path(app_path or APP_PATH)
+        if not self.app_path.is_file():
+            raise HarnessError("app not found: %s" % self.app_path)
+        node_bin = node or os.environ.get("NODE", "node")
+        self._proc = subprocess.Popen(
+            [node_bin, str(HARNESS_PATH), str(self.app_path)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            cwd=str(QA_DIR),
+            text=True,
+            encoding="utf-8",
+            bufsize=1,
+        )
+
+    # -- plumbing ---------------------------------------------------------
+
+    def call(self, cmd: str, **args: Any) -> Dict[str, Any]:
+        payload = dict(args)
+        payload["cmd"] = cmd
+        assert self._proc.stdin and self._proc.stdout
+        self._proc.stdin.write(json.dumps(payload) + "\n")
+        self._proc.stdin.flush()
+        line = self._proc.stdout.readline()
+        if not line:
+            stderr = self._proc.stderr.read() if self._proc.stderr else ""
+            raise HarnessError("harness closed unexpectedly: %s" % stderr.strip())
+        reply = json.loads(line)
+        if "error" in reply:
+            raise HarnessError(reply["error"])
+        return reply
+
+    def close(self) -> None:
+        if self._proc.poll() is None:
+            try:
+                if self._proc.stdin:
+                    self._proc.stdin.close()
+                self._proc.wait(timeout=5)
+            except Exception:
+                self._proc.kill()
+
+    # -- convenience ------------------------------------------------------
+
+    def normalize(self, items: Iterable[str]) -> List[str]:
+        return self.call("normalize", items=list(items))["ok"]
+
+    def normalize_one(self, text: str) -> str:
+        return self.normalize([text])[0]
+
+    def expand(self, items: Iterable[str]) -> List[str]:
+        return self.call("expand", items=list(items))["ok"]
+
+    def grade(self, cases: Iterable[Dict[str, Any]]) -> List[bool]:
+        return self.call("grade", cases=list(cases))["ok"]
+
+    def mistake_keys(self, items: Iterable[Dict[str, str]]) -> List[str]:
+        return self.call("keys", items=list(items))["ok"]
+
+    def plan(self, age: int) -> Dict[str, int]:
+        return self.call("plan", age=age)["ok"]
+
+    def papers(self, age: int, count: int = 1, mistakes: Optional[Dict[str, Any]] = None) -> List[List[Dict[str, Any]]]:
+        return self.call("papers", age=age, count=count, mistakes=mistakes or {})["papers"]
+
+    def bank(self) -> Dict[str, Any]:
+        return self.call("bank")
+
+    def entries(self, age: int) -> List[Dict[str, Any]]:
+        return self.call("entries", age=age)["ok"]
