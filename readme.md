@@ -118,7 +118,7 @@ The tests do not re-implement the app. `tools/qa/harness.js` extracts the script
 - **papers** - the length matches the stage plan, the planned number of questions comes from the learner's own stage, no question appears twice, and a picture question still pairs each picture with its own word. The suite never seeds a mistake, so it pins that a paper pulls in no stage the learner has not reached; the app itself can still put a saved mistake from a later stage into a review slot, because that mistake is kept in the review list.
 - **purity** - drawing a paper never changes the bank.
 
-It is a development tool: the app itself stays a single file, and `netlify.toml` redirects `/tools/*` to `/`, so the suite never reaches the published site.
+It is a development tool: the app itself stays a single file, and `netlify.toml` redirects `/tools/*` to `/`, so the suite never reaches the site published on Netlify. On GitHub Pages the repository is served as it is, so the suite is readable under `/tools/qa/` there - it is only test code, never part of the app.
 
 ## Save data and reset
 
