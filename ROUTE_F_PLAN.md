@@ -16,48 +16,58 @@
 
 ## 五个需求 → 四个阶段
 
-### Phase 1 — 清理 + 重新定位 + 架构文档（含需求 1、4）
-| # | 动作 | 文件 |
-|---|------|------|
-| 1.1 | 废弃脚本标注 `DEPRECATED` 注释（E2 sprite 已回退） | `tools/build/pictures.py`、`tools/build/inject_sprite.py` |
-| 1.2 | `restore_iconify.py` 标注为「历史回退工具」 | `tools/build/restore_iconify.py` |
-| 1.3 | readme.md 全量重写：**中英双语**结构 | `readme.md` |
-| 1.4 | 新增「技术架构」章节（GitHub Pages + Workers 图 + 原则） | `readme.md` |
-| 1.5 | 修正「Pictures」章节：AI sprite → Iconify 运行时模式 | `readme.md` |
-| 1.6 | 新增「数据来源与许可」章节 | `readme.md` |
-| 1.7 | 新增「支持这个项目 / Donate」章节（占位） | `readme.md` |
-| 1.8 | 顶部加中文项目简介（GitHub 首页第一屏可见） | `readme.md` |
-| 1.9 | 同步架构与清理结论 | `agents.md` |
+### Phase 1 — 清理 + 重新定位 + 架构文档（含需求 1、4）✅ 已完成
 
-### Phase 2 — 出处 + 打赏链接（需求 2、3）
-| # | 动作 | 文件 |
-|---|------|------|
-| 2.1 | footer 数据来源行：Wiktionary (CC BY-SA 3.0) · Tatoeba (CC BY 2.0 FR) · Fluent Emoji (MIT via Iconify) | `index.html` L915 |
-| 2.2 | footer 打赏行：爱发电（中国大陆）+ Ko-fi（国际），占位 URL，`target="_blank" rel="noopener noreferrer"` | `index.html` L915 |
-| 2.3 | 打赏按钮样式：低调小字链接，不干扰学习界面 | `index.html` CSS |
-| 2.4 | 等用户注册后替换真实链接 | 用户提供 |
+| # | 动作 | 文件 | 状态 |
+|---|------|------|------|
+| 1.1 | 废弃脚本标注 `DEPRECATED` 注释（E2 sprite 已回退） | `tools/build/pictures.py`、`tools/build/inject_sprite.py` | ✅ |
+| 1.2 | `restore_iconify.py` 标注为「历史回退工具」 | `tools/build/restore_iconify.py` | ✅ |
+| 1.3 | readme.md 全量重写：**中英双语**结构 | `readme.md` | ✅ |
+| 1.4 | 新增「技术架构」章节（GitHub Pages + Workers 图 + 原则） | `readme.md` | ✅ |
+| 1.5 | 修正「Pictures」章节：AI sprite → Iconify 运行时模式 | `readme.md` | ✅ |
+| 1.6 | 新增「数据来源与许可」章节 | `readme.md` | ✅ |
+| 1.7 | 新增「支持这个项目 / Donate」章节（占位） | `readme.md` | ✅ |
+| 1.8 | 顶部加中文项目简介（GitHub 首页第一屏可见） | `readme.md` | ✅ |
+| 1.9 | 同步架构与清理结论 | `agents.md` | ✅ |
 
-### Phase 3 — 双语 UI（需求 5）
+commit `78f2da5`（与 Phase 2 合并提交）。
+
+### Phase 2 — 出处 + 打赏链接（需求 2、3）✅ 已完成（2.4 待办）
+
+| # | 动作 | 文件 | 状态 |
+|---|------|------|------|
+| 2.1 | footer 数据来源行：Wiktionary (CC BY-SA 3.0) · Tatoeba (CC BY 2.0 FR) · Fluent Emoji (MIT via Iconify) | `index.html` | ✅ |
+| 2.2 | footer 打赏行：爱发电（中国大陆）+ Ko-fi（国际），占位 URL，`target="_blank" rel="noopener noreferrer"` | `index.html` | ✅ |
+| 2.3 | 打赏按钮样式：低调小字链接，不干扰学习界面 | `index.html` CSS | ✅ |
+| 2.4 | 等用户注册后替换真实链接 | `index.html`、`readme.md` | ⏳ 待用户提供 |
+
+commit `78f2da5`。2.4 的占位是 `https://afdian.com/a/your-name` 与 `https://ko-fi.com/yourname`。
+
+### Phase 3 — 双语 UI（需求 5）✅ 已完成
+
 **范围**：
 | 内容 | 双语？ |
 |------|--------|
 | 工具栏按钮、对话框、反馈语、结果页、证书、首页文案、footer | ✅ 翻译 |
 | 学习内容：英文题面、中文提示数据、例句、词典释义 | ❌ 保持原样（学习本体） |
 
-**状态**：`state.lang` 新字段
-- `"bilingual"`（默认，浏览器 `zh-*` 时自动选中）→ 界面中英双语
-- `"en"`（高阶模式）→ 全英文界面，与当前一致
+**状态**：`state.lang` 新字段，三种取值（实际落地比计划多一个 `zh`）
+- `"bilingual"`（默认；旧存档无 `lang` 时按浏览器语言推断，`zh-*` 走这个）→ 短标签中英同排、长文案中文
+- `"en"`（高阶模式）→ 全英文界面
+- `"zh"` → 全中文界面
 
-**实现**：
-- `UI.en` / `UI.zh` 两张 ~80 键的翻译表
-- `t(key)` 读当前语言；`en` 模式直接用英文
-- header 主题按钮旁加 `中/EN` 切换按钮
+**实现（已落地）**：
+- 一张 `UI` 表存 `[en, zh]` 键值对（不是计划里写的两张表），`t(key, ...args)` 读 `state.lang`
+- 三种模式：`bilingual`（默认）/ `en`（高阶模式）/ `zh`，header 按钮循环 `en → bilingual → zh`
 - `loadState()` 校验 `lang`（非法值回退 `bilingual`），`save()` 持久化
 - 向后兼容：旧存档无 `lang` → 按浏览器语言推断
 
-**渲染方式（待确认）**：
-- 方案 A：短标签并排（`学习 Study`…实为 `学习`+`Study` 同排），长文案两行（中文上、英文小字下）
-- 方案 B：双语模式只显示中文界面；英文模式只显示英文（更简洁，「双语」指界面中文 + 学习内容英文）
+**渲染方式（已定：方案 A 的变体）**：
+- 短标签（英文 < 25 字符）同排：`学习 Study`
+- 长文案只显示中文（不是计划里写的中英两行）——双语模式下的长句两行会撑破卡片，只留中文更稳
+- `en` 模式全英文，`zh` 模式全中文
+
+commit `ab06e06`（基础设施 + header/home/footer）与 `9e00d1c`（全部屏幕）。
 
 ### Phase 4 — Workers 骨架（需求 1 的落地）✅ 已完成
 
@@ -74,6 +84,8 @@
 3. Phase 3 → QA 绿 + 浏览器验证中英切换、旧存档兼容
 4. Phase 4 → 仅文档
 5. 每阶段结束单独 commit；最后统一 push 并确认 Pages 200
+
+**进度**：Phase 1–4 全部完成。剩余待办：Phase 2.4 替换真实打赏链接（等注册）、push 后确认 Pages 返回 200。
 
 ## 风险控制
 - 每阶段只动一个关注点，可独立回退
