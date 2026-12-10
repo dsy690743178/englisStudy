@@ -1,0 +1,150 @@
+hat|a soft winter hat with a pom-pom
+shoe|a single sneaker shoe
+sock|a knitted sock
+shirt|a folded t-shirt
+pants|a pair of trousers
+bed|a bed with a pillow and blanket
+chair|a wooden chair
+door|a door with a round handle
+window|a window with four panes
+cup|a drinking cup
+spoon|a spoon
+fork|a fork
+knife|a kitchen knife
+plate|a round dinner plate
+egg|a boiled egg in an egg cup
+rice|a bowl of white rice
+soup|a bowl of soup with steam
+candy|a wrapped sweet
+chocolate|a chocolate bar
+water|a clear glass of water
+coat|a warm coat
+dress|a summer dress
+scarf|a knitted scarf
+necktie|a necktie
+jar|a glass jar with a lid
+teapot|a teapot
+ladder|a wooden ladder
+soap|a bar of soap
+toothbrush|a toothbrush
+bowl|an empty bowl
+grass|a tuft of green grass
+stone|a grey stone
+wind|a swirl of wind lines blowing
+storm|a dark rain cloud with lightning and rain
+lightning|a single yellow lightning bolt
+fog|a low bank of grey fog
+tornado|a tornado funnel of swirling lines
+tent|a camping tent
+key|a key
+lock|a padlock
+clock|a round wall clock
+watch|a wristwatch
+phone|a mobile phone
+camera|a camera with a lens
+lamp|a table lamp with a shade
+candle|a candle with a lit flame
+mirror|a hand mirror
+broom|a broom
+basket|a woven basket
+bucket|a bucket
+sun|the sun with rays
+cloud|a white cloud
+rainbow|a rainbow
+snowflake|a snowflake
+tree|a leafy green tree
+flower|a flower with petals
+leaf|a single green leaf
+campfire|a campfire with flames
+backpack|a backpack
+flashlight|a flashlight
+deer|a deer
+zebra|a zebra
+giraffe|a giraffe
+kangaroo|a kangaroo
+panda|a panda
+koala|a koala
+penguin|a penguin
+seal|a seal
+bat|a bat
+spider|a spider
+ant|an ant
+snail|a snail
+worm|a worm
+crab|a crab
+shrimp|a shrimp
+octopus|an octopus
+jellyfish|a jellyfish
+shark|a shark
+crocodile|a crocodile
+lizard|a lizard
+rabbit|a rabbit
+fox|a fox
+bear|a bear
+lion|a lion
+tiger|a tiger
+monkey|a monkey
+elephant|an elephant
+owl|an owl
+bee|a bee
+butterfly|a butterfly
+noodle|a bowl of noodles with chopsticks
+dumpling|a dumpling on a small plate
+sandwich|a sandwich
+taco|a taco
+popcorn|a box of popcorn
+honey|a honey pot with a dipper
+salt|a salt shaker
+tea|a teacup on a saucer
+coffee|a cup of coffee
+juice|a tall glass of orange juice
+ice|a single ice cube
+butter|a block of butter on a small plate
+pear|a pear
+kiwi|a sliced kiwi fruit
+coconut|a coconut
+mango|a mango
+avocado|an avocado half with the pit
+eggplant|an eggplant
+potato|a potato
+tomato|a tomato
+apple|a red apple
+banana|a banana
+orange|an orange fruit
+strawberry|a strawberry
+watermelon|a slice of watermelon
+lemon|a lemon
+peach|a peach
+carrot|a carrot
+onion|an onion
+broccoli|a head of broccoli
+factory|a factory with two chimneys
+church|a church with a bell tower and a cross
+bank|a bank building
+hotel|a hotel building
+store|a small shop with an awning
+office|an office building
+road|a road with a dashed centre line
+traffic light|a traffic light on a pole
+ambulance|a white ambulance van with a red cross
+fire engine|a red fire truck with a ladder
+police car|a police car with a blue light on top
+taxi|a yellow taxi
+truck|a delivery truck
+tractor|a tractor
+helicopter|a helicopter
+boat|a sailboat
+anchor|an anchor
+compass|a compass
+map|a folded map
+ticket|a concert ticket
+school|a school building
+hospital|a hospital building
+cinema|a cinema building with a marquee
+station|a train station building
+bus|a bus
+train|a train
+bicycle|a bicycle
+rocket|a rocket
+fountain|a fountain
+flag|a flag on a pole

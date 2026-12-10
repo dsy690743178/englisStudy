@@ -49,13 +49,36 @@ Counters behave like a small debt: a wrong answer adds one (capped at 5), a righ
 | Ages | Question type | Items per stage | Total |
 |---|---|---|---|
 | 1-5 | Emoji match: read a word, pick the picture | 30 | 150 |
-| 6-12 | Spelling: Chinese prompt, type the English word | 20 | 140 |
-| 13-18 | Translation: Chinese sentence, write it in English | 20 | 120 |
-| | | | **410** |
+| 6-12 | Spelling: Chinese prompt, write the English | 160 | 1,120 |
+| 13-18 | Translation: Chinese sentence, write it in English | 100 | 600 |
+| | | | **1,870** |
 
-Emoji questions always offer four pictures: the answer plus three distractors from the same stage, topped up from the global emoji pool when a stage is too small. Spelling and translation questions carry an answer and a list of accepted alternatives.
+Emoji questions always offer four pictures: the answer plus three distractors from the same stage, topped up from the global emoji pool when a stage is too small. Spelling and translation questions carry an answer and a list of accepted alternatives. A spelling answer may be a short phrase (`half of the day`), because that is what the dictionary gives for a Chinese word like `半天`, and the accepted alternatives cover the other ordinary ways of writing it.
 
-The 150 picture words are picked so that every one of them has a matching Fluent Emoji 3D icon, and the inline word-to-icon map carries exactly one entry per bank word. When the bank changes, the map changes with it. A word that leaves the bank keeps its saved mistake count, but only a mistake that carries a full question snapshot can still be practised.
+The 150 picture words each have an illustration in the inlined sprite sheet, and the sheet order is fixed by `tools/build/curated/pictures.txt` - one entry per bank word. When the bank changes, the word list and the sheet change with it. A word that leaves the bank keeps its saved mistake count, but only a mistake that carries a full question snapshot can still be practised.
+
+### Building the bank
+
+The picture stages are hand-written, and so are twenty entries of every spelling and translation stage (they live in `tools/build/curated/`). The rest is generated offline, because a hand-written bank of a thousand good questions is not something anyone writes twice.
+
+```
+python tools/build/fetch.py          # download the sources into tools/build/cache/
+python tools/build/build_bank.py --report   # preview: what the new bank would look like
+python tools/build/build_bank.py --inject   # write the new bank into index.html
+```
+
+The four sources and what each one decides:
+
+- **HSK 3.0** - the vocabulary list with the level, the part of speech and the reading of every word. It is the difficulty ladder: stage 6 holds the common words, stage 12 the rarer ones, and the reading tells the dictionary which senses belong to the word.
+- **CC-CEDICT** - the English-Chinese dictionary. It supplies the English for every Chinese prompt and the order the senses are listed in, which is the order the dictionary prefers them.
+- **WordNet** - the part of speech of every English word and which two words share a sense. A sense that is not the word's own sense never becomes an accepted answer.
+- **Tatoeba** - the English and Mandarin sentence pairs, which supply the translation stages.
+
+The English for a Chinese prompt is chosen by a score, not by the first hit: the frequency of the candidate, minus a step for every sense away from the dictionary's head sense, minus a penalty for a phrase and for a sense the dictionary marks as restricted (`(fig.)`, `(literary)`), plus a head start when the part of speech matches the vocabulary list and when the word is one WordNet knows. Two answers that are about as common are told apart by their length, because a learner writes `find`, not `try to find`. The accepted alternatives are the synonyms of the same sense plus the neighbouring senses that are ordinary words.
+
+The result is written into `index.html` as the same compact DSL the app has always parsed, so the app still ships as one file, still fetches no word list at runtime, and still grades offline exactly the same way. The build is idempotent: it always starts from `tools/build/curated/`, so running it twice changes nothing.
+
+The sources are not committed. `tools/build/cache/` is ignored and `fetch.py` puts it back.
 
 ## Word meanings
 
@@ -73,14 +96,13 @@ Definitions come from Wiktionary via the Free Dictionary API and are licensed CC
 
 ## Pictures
 
-Picture questions (ages 1-5) show a Fluent Emoji 3D picture instead of the system emoji while the device is online. Each of the four options keeps its emoji underneath, so nothing is ever lost:
+Picture questions (ages 1-5) show a hand-drawn style illustration instead of the system emoji. Every picture is generated offline, cut into one sprite sheet and inlined into `index.html` as a base64 WebP, so there is no picture request at runtime and the app works identically online and offline. Each of the four options keeps its emoji underneath, so nothing is ever lost:
 
-- **Online** - every option loads `https://api.iconify.design/fluent-emoji/<name>.svg?height=128` and, once it arrives, the picture replaces the emoji visually. The emoji stays in the DOM as the button's accessible name, so screen readers still read the choice.
-- **Offline** - no request is made at all, the emoji stays visible and the header shows `Offline · emoji only`. The `online` / `offline` events switch back and forth without a reload.
-- **A picture that fails to load** - the emoji simply stays, and that word is not retried for the rest of the session.
-- **Nothing depends on it** - grading still compares the option's emoji with the answer, so scoring, ages and the review list behave identically with or without pictures.
+- **The picture is decoration only** - the emoji stays in the DOM as the button's accessible name, so screen readers still read the choice, and grading still compares the option's emoji with the answer. Scoring, ages and the review list behave identically with or without pictures.
+- **One image for all 150 words** - the sprite sheet is a 12 x 13 grid of 96 px cells; each option shows its word's cell through a small square window with a percentage background offset.
+- **A word not in the sheet** - the option simply keeps its system emoji.
 
-The word-to-icon mapping is inlined in the file, so there is no search request, no API key and no rate limit to hit. Pictures are Microsoft Fluent Emoji (MIT) served by Iconify; the attribution is in the footer.
+The pictures are generated once by `tools/build/pictures.py` (sources in `tools/build/cache/pictures/`, one file per word) and injected into `index.html` by `tools/build/inject_sprite.py`. The word list that fixes the sheet order is `tools/build/curated/pictures.txt` - one line per picture word, the same words the emoji bank uses.
 
 ## Confirmations and keyboard
 
@@ -94,7 +116,9 @@ The home screen opens on an illustration: a child reading a picture book, framed
 
 ## One file, no build
 
-Everything lives in `index.html`: inline `<style>`, then markup, then one inline `<script>`. There is no framework, no dependencies, no build step and no network traffic at runtime except the two optional features described above (word meanings and pictures), both of which degrade to nothing. `netlify.toml` publishes the repository root, so deployment is just that static file.
+Everything lives in `index.html`: inline `<style>`, then markup, then one inline `<script>`. There is no framework, no dependencies, no build step and no network traffic at runtime except one optional feature described above (word meanings), which degrades to nothing. Pictures are inlined as a sprite sheet, so they cost no request. `netlify.toml` publishes the repository root, so deployment is just that static file.
+
+The app is never built. The word bank inside it is generated offline by `tools/build/` and then frozen into the same compact DSL it has always used, so regenerating the bank rewrites one file and nothing else.
 
 ## Run it locally
 
@@ -102,7 +126,7 @@ Open `index.html` in a modern browser. No server, install or build needed.
 
 ## Quality checks
 
-The word bank is hand-written text, so typos are the main risk: a duplicated prompt, an answer that no longer grades, a picture question that lost one of its four options. `tools/qa` covers that with pytest and hypothesis.
+The word bank is mostly generated now, so the risk is not typos but a bad pick: an answer that is a strange sense of the word, or a variant that no learner would type. `tools/qa` covers that with pytest and hypothesis.
 
 ```
 pip install -r tools/qa/requirements.txt
@@ -128,4 +152,5 @@ Progress is stored in `localStorage` under a single key, `els_state`: `currentAg
 
 - **Why perfect runs.** A partial score would let a learner drift upward without knowing the stage. Requiring every answer makes the age a real statement about mastery, and unlimited retries keep the rule strict without making it punishing.
 - **Why the word bank is inlined.** The compact DSL strings are parsed into `wordDatabase` when the page loads, so the same questions grade identically offline, there is no API that can fail mid-session, and the file stays reproducible.
-- **Why there is no build step.** The single file is the product constraint. Editing `index.html` and reloading is the whole workflow, which keeps the app easy to audit, host and hand around.
+- **Why the bank is built offline.** A thousand good questions is more than anyone writes by hand, and a dictionary is a better answerer than a tired human at 2am. The sources are downloaded once, the selection is decided by rules, and the result is frozen into the DSL - so the app never depends on the network or on a source that may change, and the same inputs always give the same bank.
+- **Why there is no build step.** The single file is the product constraint. Editing `index.html` and reloading is the whole workflow, which keeps the app easy to audit, host and hand around. Rebuilding the bank is a separate, optional step that writes the DSL back into the same file.

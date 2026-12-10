@@ -70,6 +70,10 @@ const exportsBlock = [
   "    questionIndex: questionIndex,",
   "    lookupQuestion: lookupQuestion,",
   "    buildEmojiOptions: buildEmojiOptions,",
+  "    exampleHtml: exampleHtml,",
+  "    startStudy: startStudy,",
+  "    submitStudy: submitStudy,",
+  "    getStudyState: function () { return studyState; },",
   "    setState: function (next) { state = next; },",
   "    getState: function () { return state; },",
   "    MAX_AGE: MAX_AGE",
@@ -81,8 +85,13 @@ const source = "globalThis.__els = (function () {" + body + exportsBlock + close
 
 /* ---- DOM stub ----------------------------------------------------------- */
 
-function stubElement() {
-  return {
+/* A tiny registry of elements, so a test can ask what a view rendered. The
+   app looks its elements up by id, so an id keeps one element. */
+const registry = {};
+
+function stubElement(id) {
+  const element = {
+    id: id || "",
     style: {},
     dataset: {},
     classList: { add: function () {}, remove: function () {}, toggle: function () {} },
@@ -99,6 +108,21 @@ function stubElement() {
     innerHTML: "",
     value: ""
   };
+  return element;
+}
+
+function elementFor(id) {
+  if (!Object.prototype.hasOwnProperty.call(registry, id)) {
+    registry[id] = stubElement(id);
+  }
+  return registry[id];
+}
+
+function querySelector(selector) {
+  if (typeof selector === "string" && selector.charAt(0) === "#") {
+    return elementFor(selector.slice(1));
+  }
+  return null;
 }
 
 const sandbox = {
@@ -110,18 +134,18 @@ const sandbox = {
   document: {
     addEventListener: function () {},
     removeEventListener: function () {},
-    querySelector: function () { return null; },
+    querySelector: querySelector,
     querySelectorAll: function () { return []; },
-    getElementById: function () { return null; },
-    createElement: stubElement,
-    createDocumentFragment: stubElement,
+    getElementById: function (id) { return elementFor(id); },
+    createElement: function () { return stubElement(""); },
+    createDocumentFragment: function () { return stubElement(""); },
     documentElement: {
       setAttribute: function () {},
       getAttribute: function () { return null; },
       removeAttribute: function () {},
       style: {}
     },
-    body: stubElement()
+    body: stubElement("body")
   },
   window: {
     addEventListener: function () {},
@@ -279,8 +303,53 @@ const commands = {
           accept: entry.accept || [],
           options: entry.options || [],
           optionWords: entry.optionWords || [],
+          example: entry.example || "",
+          exampleZh: entry.exampleZh || "",
           hasAnswerInOptions: (entry.options || []).indexOf(entry.answer) !== -1
         };
+      })
+    };
+  },
+
+  /* The study room as it is on screen: the card before the learner answers,
+     and the answer area afterwards. */
+  study: function (args) {
+    app.setState(defaultState(args.age || 6, args.mistakes));
+    app.startStudy();
+    const state = app.getStudyState();
+    const question = state ? state.question : null;
+    return {
+      ok: {
+        question: question ? {
+          type: question.type,
+          zh: question.zh || "",
+          answer: question.answer,
+          example: question.example || "",
+          exampleZh: question.exampleZh || ""
+        } : null,
+        card: elementFor("appCard").innerHTML,
+        answerArea: elementFor("studyAnswerArea").innerHTML
+      }
+    };
+  },
+
+  studyAnswer: function (args) {
+    elementFor("studyInput").value = args.input == null ? "" : args.input;
+    app.submitStudy();
+    return {
+      ok: {
+        card: elementFor("appCard").innerHTML,
+        answerArea: elementFor("studyAnswerArea").innerHTML
+      }
+    };
+  },
+
+  exampleHtml: function (args) {
+    return {
+      ok: app.exampleHtml({
+        answer: args.answer == null ? "" : args.answer,
+        example: args.example == null ? "" : args.example,
+        exampleZh: args.exampleZh == null ? "" : args.exampleZh
       })
     };
   }

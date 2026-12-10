@@ -96,3 +96,14 @@ class App:
 
     def entries(self, age: int) -> List[Dict[str, Any]]:
         return self.call("entries", age=age)["ok"]
+
+    def study(self, age: int = 6, mistakes: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Open the study room and return what the screen shows."""
+        return self.call("study", age=age, mistakes=mistakes or {})["ok"]
+
+    def study_answer(self, answer: str) -> Dict[str, Any]:
+        """Type an answer into the study room and return what it shows."""
+        return self.call("studyAnswer", input=answer)["ok"]
+
+    def example_html(self, answer: str, example: str, example_zh: str = "") -> str:
+        return self.call("exampleHtml", answer=answer, example=example, exampleZh=example_zh)["ok"]

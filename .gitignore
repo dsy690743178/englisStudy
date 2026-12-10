@@ -29,3 +29,10 @@ npm-debug.log*
 *.bak
 *.orig
 *~
+
+# Downloaded build sources (large, reproducible with tools/build/fetch.py)
+tools/build/cache/
+
+# AI-generated picture experiments (not used in the published app)
+vibe_images/
+screenshot-*.png
