@@ -32,16 +32,18 @@
 
 commit `78f2da5`（与 Phase 2 合并提交）。
 
-### Phase 2 — 出处 + 打赏链接（需求 2、3）✅ 已完成（2.4 待办）
+### Phase 2 — 出处 + 打赏（需求 2、3）✅ 已完成
 
 | # | 动作 | 文件 | 状态 |
 |---|------|------|------|
 | 2.1 | footer 数据来源行：Wiktionary (CC BY-SA 3.0) · Tatoeba (CC BY 2.0 FR) · Fluent Emoji (MIT via Iconify) | `index.html` | ✅ |
-| 2.2 | footer 打赏行：爱发电（中国大陆）+ Ko-fi（国际），占位 URL，`target="_blank" rel="noopener noreferrer"` | `index.html` | ✅ |
+| 2.2 | footer 打赏入口 | `index.html` | ✅ |
 | 2.3 | 打赏按钮样式：低调小字链接，不干扰学习界面 | `index.html` CSS | ✅ |
-| 2.4 | 等用户注册后替换真实链接 | `index.html`、`readme.md` | ⏳ 待用户提供 |
+| 2.4 | 打赏方式：微信支付二维码弹窗 | `index.html`、`readme.md` | ✅ |
 
-commit `78f2da5`。2.4 的占位是 `https://afdian.com/a/your-name` 与 `https://ko-fi.com/yourname`。
+commit `78f2da5`（2.1–2.3）与后续（2.4）。
+
+**2.4 的实际形态**：不做外链，改为点击页脚「支持这个项目」弹出微信支付收款二维码。二维码裁掉微信分享模板的绿色横幅，只留白色卡片（560x564 WebP，~22 KB base64），与封面图一样内联在 `SUPPORT_SRC` 中，保持单文件、零额外请求。弹窗 `#supportOverlay` 复用 `#confirmOverlay` 的焦点陷阱、`inert` 背景与 Escape/背景点击关闭。原计划的爱发电（中国大陆）与 Ko-fi（国际）链接保留为后续项——注册后再补，届时与二维码并列。
 
 ### Phase 3 — 双语 UI（需求 5）✅ 已完成
 
@@ -85,7 +87,7 @@ commit `ab06e06`（基础设施 + header/home/footer）与 `9e00d1c`（全部屏
 4. Phase 4 → 仅文档
 5. 每阶段结束单独 commit；最后统一 push 并确认 Pages 200
 
-**进度**：Phase 1–4 全部完成。剩余待办：Phase 2.4 替换真实打赏链接（等注册）、push 后确认 Pages 返回 200。
+**进度**：Phase 1–4 全部完成。剩余待办：补爱发电 / Ko-fi 两个真实链接（等注册，与二维码并列）、push 后确认 Pages 返回 200。
 
 ## 风险控制
 - 每阶段只动一个关注点，可独立回退

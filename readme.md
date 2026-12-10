@@ -144,15 +144,13 @@ This project is built on open data: dictionary definitions from Wiktionary (CC B
 
 ## 支持这个项目 / Support the project
 
-**中文**：这个项目免费、开源、无广告。如果它对你有帮助，欢迎请作者喝杯咖啡：
+**中文**：这个项目免费、开源、无广告。如果它对你有帮助，点击页脚的「支持这个项目」按钮，会弹出微信支付收款二维码，请作者喝杯咖啡。二维码和封面图一样内嵌在 `index.html` 里（base64 WebP），不产生额外请求。
 
-- 爱发电（中国大陆）：<https://afdian.com/a/your-name> （占位，待替换）
-- Ko-fi（国际）：<https://ko-fi.com/yourname> （占位，待替换）
+The app is free, open source and ad-free. If it helps you, the **Support** button in the footer opens a WeChat Pay QR code - inlined as base64 WebP in `index.html`, exactly like the cover art, so it costs no request.
 
-The app is free, open source and ad-free. If it helps you, you can support it:
+后续会补上爱发电（中国大陆）与 Ko-fi（国际）两个链接，届时替换页脚的二维码弹窗。
 
-- 爱发电 (Mainland China): placeholder - to be replaced
-- Ko-fi (international): placeholder - to be replaced
+A mainland-China 爱发电 link and an international Ko-fi link will be added alongside the QR code later.
 
 ## 封面 / Cover
 
