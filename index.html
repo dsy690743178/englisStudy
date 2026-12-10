@@ -962,6 +962,13 @@
   var MAX_AGE = 18;
   /* No mistake counter rises above this, whether it is written by recordMistake() or read from a save. */
   var MISTAKE_MAX = 5;
+  /* A mistake comes back only when it is due. The wait grows as the count falls, so a question
+     near mastery waits a week while one still missing returns tomorrow. Counts index the table. */
+  var DAY_MS = 86400000;
+  var REVIEW_DAYS = { 1: 7, 2: 4, 3: 2, 4: 1, 5: 1 };
+  function nextDue(count) {
+    return Date.now() + REVIEW_DAYS[count] * DAY_MS;
+  }
   /* A perfect run is required to grow up, so harder question types get shorter papers.
      current is the maximum drawn from the current age; the leftover slots are review questions. */
   function quizPlan(age) {
@@ -1034,10 +1041,13 @@
     /* Review list */
     reviewListTitle:  ["Review list", "错题复习"],
     practiceQueue:    ["Practice queue", "练习队列"],
-    practiceQueueDesc:["A wrong answer raises the count; a correct answer lowers it.", "答错 +1（上限 5），答对 -1，归零即移除。"],
+    practiceQueueDesc:["A wrong answer raises the count and brings the question back sooner; a correct one lowers it and pushes it further out. Missed questions only return to a Challenge once they are due.", "答错 +1（上限 5）且更快再来；答对 -1 且隔更久再见，归零即移除。到期的错题才会回到挑战试卷里。"],
     practiseBtn:      ["Practise these %s", "练习这 %s 题"],
-    reviewWaitingOne: ["1 question waiting.", "1 题待复习。"],
-    reviewWaiting:    ["%s questions waiting.", "%s 题待复习。"],
+    practiseAllBtn:   ["Practise all %s", "全部练习 %s 题"],
+    dueNow:           ["Due now", "该复习了"],
+    dueTomorrow:      ["Due tomorrow", "明天复习"],
+    dueInDays:        ["Due in %s days", "%s 天后复习"],
+    dueSummary:       ["%s due now · %s in the list.", "该复习 %s 道 · 错题本共 %s 道。"],
     reviewNothing:    ["Nothing waiting.", "暂无待复习。"],
     emptyReview:      ["No questions to review yet — mistakes appear here as you go.", "还没有错题，答错的题会自动出现在这里。"],
 
@@ -1379,19 +1389,28 @@
     return clean;
   }
 
-  /* Accepts the legacy bare count and the current {count, snap} shape. Anything else is a
+  /* Accepts the legacy bare count and the current {count, snap, dueAt} shape. Anything else is a
      broken save and drops the whole mistakes field, exactly as before. */
+  /* A bad date is never fatal - the count is authoritative - so a broken or missing dueAt only
+     means "due now". A hand-edited far future date is clamped so the question cannot be starved. */
+  function cleanDueAt(raw) {
+    if (typeof raw !== "number" || !isFinite(raw) || raw < 0) { return 0; }
+    return Math.min(raw, Date.now() + REVIEW_DAYS[1] * DAY_MS);
+  }
+
   function cleanMistakeEntry(raw) {
     var count = null;
     var snap = null;
+    var dueAt = 0;
     if (typeof raw === "number") {
       count = raw;
     } else if (raw && typeof raw === "object" && !Array.isArray(raw)) {
       count = raw.count;
       snap = cleanSnapshot(raw.snap);
+      dueAt = cleanDueAt(raw.dueAt);
     }
     if (typeof count !== "number" || !isFinite(count) || count % 1 !== 0 || count < 0) { return null; }
-    return { count: Math.min(MISTAKE_MAX, count), snap: snap };
+    return { count: Math.min(MISTAKE_MAX, count), snap: snap, dueAt: dueAt };
   }
 
   function snapshotOf(question, age) {
@@ -1444,6 +1463,7 @@
         if (!(count > 0)) { changed = true; continue; }
         if (count > MISTAKE_MAX) { count = MISTAKE_MAX; changed = true; }
         var snap = entry ? entry.snap || null : null;
+        var dueAt = cleanDueAt(entry ? entry.dueAt : 0);
         var target = key;
         var hit = lookupQuestion(key);
         if (!hit) {
@@ -1458,14 +1478,16 @@
         }
         if (hit && !snap) { snap = snapshotOf(hit.question, hit.age); changed = true; }
         if (Object.prototype.hasOwnProperty.call(migrated, target)) {
-          /* A renamed key can collide with a current one; keep the larger count, never the sum. */
+          /* A renamed key can collide with a current one; keep the larger count, never the sum,
+             and the earlier date so a merge cannot push a question further away. */
           var previous = migrated[target];
           var mergedCount = Math.max(previous.count, count);
           var mergedSnap = previous.snap || snap;
-          if (mergedCount !== previous.count || mergedSnap !== previous.snap) { changed = true; }
-          migrated[target] = { count: mergedCount, snap: mergedSnap };
+          var mergedDue = Math.min(previous.dueAt, dueAt);
+          if (mergedCount !== previous.count || mergedSnap !== previous.snap || mergedDue !== previous.dueAt) { changed = true; }
+          migrated[target] = { count: mergedCount, snap: mergedSnap, dueAt: mergedDue };
         } else {
-          migrated[target] = { count: count, snap: snap };
+          migrated[target] = { count: count, snap: snap, dueAt: dueAt };
         }
       }
       if (!changed) { return; }
@@ -1474,7 +1496,8 @@
     } catch (err) { /* A broken save must never block boot. */ }
   }
 
-  /* Wrong answers add 1 (capped at 5); right answers take 1 away and drop at zero. */
+  /* Wrong answers add 1 (capped at 5) and ask for a quick return; right answers take 1 away,
+     drop at zero and push the next encounter out. */
   function recordMistake(question, correct) {
     if (!state || !state.mistakes || !question) { return; }
     var key = mistakeKey(question);
@@ -1487,7 +1510,7 @@
     } else {
       count = Math.min(MISTAKE_MAX, count + 1);
     }
-    state.mistakes[key] = { count: count, snap: snapshotOf(question) };
+    state.mistakes[key] = { count: count, snap: snapshotOf(question), dueAt: nextDue(count) };
     save();
   }
 
@@ -1813,8 +1836,19 @@
   }
 
   /* ================= Review list ================= */
-  /* Every mistake that still has a question, heaviest first. The question comes from the
+  /* Every mistake that still has a question, soonest due first. The question comes from the
      saved snapshot, so a word the bank no longer carries is still listed and still practises. */
+  /* An entry with no usable date counts as due: an older save, a hand-edited one. */
+  function isDue(entry, now) {
+    return !!entry && entry.count > 0 && !(entry.dueAt > now);
+  }
+
+  function byDueThenCount(a, b) {
+    if (a.dueAt !== b.dueAt) { return a.dueAt - b.dueAt; }
+    if (a.count !== b.count) { return b.count - a.count; }
+    return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
+  }
+
   function collectReviewQuestions() {
     var entries = [];
     if (!state || !state.mistakes) { return entries; }
@@ -1824,9 +1858,9 @@
       var entry = state.mistakes[key];
       var resolved = resolveMistake(key, entry);
       if (!resolved) { continue; }
-      entries.push({ age: resolved.age, count: entry.count, question: resolved.question });
+      entries.push({ age: resolved.age, count: entry.count, question: resolved.question, dueAt: entry.dueAt || 0, key: key });
     }
-    entries.sort(function (a, b) { return b.count - a.count; });
+    entries.sort(byDueThenCount);
     return entries;
   }
 
@@ -1837,20 +1871,35 @@
     render();
   }
 
-  function practiseReviewList() {
+  function practiseReviewList(dueOnly) {
     var entries = collectReviewQuestions();
-    if (!entries.length) { return; }
+    var now = Date.now();
     var seed = [];
     for (var i = 0; i < entries.length; i++) {
+      if (dueOnly && !isDue(entries[i], now)) { continue; }
       seed.push(copyQuestionForQuiz(entries[i].question));
     }
+    if (!seed.length) { return; }
     startStudy(seed);
+  }
+
+  /* The due date as a wait, never as a calendar date: no clock-face, no day of the week. */
+  function dueLabel(dueAt) {
+    var diff = dueAt - Date.now();
+    if (!(diff > 0)) { return t("dueNow"); }
+    var days = Math.ceil(diff / DAY_MS);
+    return days === 1 ? t("dueTomorrow") : t("dueInDays", days);
   }
 
   function renderReview() {
     var card = $("#appCard");
     if (!card) { return; }
     var entries = collectReviewQuestions();
+    var now = Date.now();
+    var dueCount = 0;
+    for (var d = 0; d < entries.length; d++) {
+      if (isDue(entries[d], now)) { dueCount += 1; }
+    }
     var listHtml = "";
     for (var i = 0; i < entries.length; i++) {
       var entry = entries[i];
@@ -1865,6 +1914,7 @@
             '<span class="result-no">' + (i + 1) + '</span>' +
             '<span class="result-type">' + esc(typeLabel) + ' · ' + esc(t("itemAge", entry.age)) + '</span>' +
             '<span class="result-tag">' + esc(t("missedTag", entry.count)) + '</span>' +
+            '<span class="result-tag">' + esc(dueLabel(entry.dueAt)) + '</span>' +
           '</div>' +
           '<p class="result-prompt"' + promptAttr + '>' + esc(prompt) + '</p>' +
           '<p class="result-line">' + esc(t("correctAnswer")) + ': <strong>' + esc(q.answer) + '</strong> ' +
@@ -1876,12 +1926,16 @@
     var body = entries.length
       ? '<ul class="result-list" aria-label="' + esc(t("reviewListTitle")) + '">' + listHtml + '</ul>'
       : '<p class="type-hint">' + esc(t("emptyReview")) + '</p>';
-    var actions = entries.length
-      ? '<button type="button" class="btn btn-soft" data-action="review-practice">' + esc(t("practiseBtn", entries.length)) + '</button>' +
-        '<button type="button" class="btn btn-primary" data-action="back-home">' + esc(t("backBtn")) + '</button>'
-      : '<button type="button" class="btn btn-primary" data-action="back-home">' + esc(t("backBtn")) + '</button>';
+    var actions = "";
+    if (dueCount > 0) {
+      actions += '<button type="button" class="btn btn-primary" data-action="review-practice">' + esc(t("practiseBtn", dueCount)) + '</button>';
+    }
+    if (entries.length) {
+      actions += '<button type="button" class="btn btn-soft" data-action="review-practice-all">' + esc(t("practiseAllBtn", entries.length)) + '</button>';
+    }
+    actions += '<button type="button" class="btn ' + (dueCount > 0 || !entries.length ? "btn-soft" : "btn-primary") + '" data-action="back-home">' + esc(t("backBtn")) + '</button>';
     var subtitle = entries.length
-      ? (entries.length === 1 ? t("reviewWaitingOne") : t("reviewWaiting", entries.length))
+      ? t("dueSummary", dueCount, entries.length)
       : t("reviewNothing");
 
     card.setAttribute("aria-labelledby", "cardTitle");
@@ -2448,29 +2502,27 @@
     return question.type + "|" + question.answer + "|" + (question.word || "") + "|" + (question.zh || "");
   }
 
-  /* Review slots prefer active mistakes: current age and below first, then the rest. */
+  /* Review slots take the mistakes that are due - the longest-waiting first - and never a
+     question scheduled for later: a question just missed cannot hold the queue. */
   function collectMistakeQuestions(limit, used) {
-    var priority = [];
-    var others = [];
+    var now = Date.now();
+    var due = [];
     var keys = Object.keys(state.mistakes || {});
     for (var i = 0; i < keys.length; i++) {
       var mistakeId = keys[i];
       var saved = state.mistakes[mistakeId];
+      if (!isDue(saved, now)) { continue; }
       var resolved = resolveMistake(mistakeId, saved);
       if (!resolved) { continue; }
-      var entry = { age: resolved.age, question: resolved.question, count: saved.count };
-      if (resolved.age <= state.currentAge) { priority.push(entry); } else { others.push(entry); }
+      due.push({ question: resolved.question, count: saved.count, dueAt: saved.dueAt || 0, key: mistakeId });
     }
-    function byCount(a, b) { return b.count - a.count; }
-    priority.sort(byCount);
-    others.sort(byCount);
-    var ordered = priority.concat(others);
+    due.sort(byDueThenCount);
     var picks = [];
-    for (var j = 0; j < ordered.length && picks.length < limit; j++) {
-      var key = questionKey(ordered[j].question);
+    for (var j = 0; j < due.length && picks.length < limit; j++) {
+      var key = questionKey(due[j].question);
       if (used[key]) { continue; }
       used[key] = true;
-      picks.push(ordered[j].question);
+      picks.push(due[j].question);
     }
     return picks;
   }
@@ -3206,7 +3258,8 @@
       case "reset": requestReset(); break;
       case "start-over": requestStartOver(); break;
       case "open-review": openReview(); break;
-      case "review-practice": practiseReviewList(); break;
+      case "review-practice": practiseReviewList(true); break;
+      case "review-practice-all": practiseReviewList(false); break;
       case "back-home":
         if (quizSession) { break; }
         studyState = null;

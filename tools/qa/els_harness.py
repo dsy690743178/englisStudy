@@ -97,6 +97,22 @@ class App:
     def entries(self, age: int) -> List[Dict[str, Any]]:
         return self.call("entries", age=age)["ok"]
 
+    def clean_entry(self, raw: Any) -> Optional[Dict[str, Any]]:
+        return self.call("cleanEntry", raw=raw)["ok"]
+
+    def record(self, question: Dict[str, Any], correct: bool, age: int = 6,
+               mistakes: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        """Answer one question in the mistake book and return the saved entry."""
+        return self.call("record", question=question, correct=correct, age=age,
+                         mistakes=mistakes or {})["ok"]
+
+    def review_order(self, mistakes: Optional[Dict[str, Any]] = None, age: int = 6) -> List[Dict[str, Any]]:
+        return self.call("reviewOrder", age=age, mistakes=mistakes or {})["ok"]
+
+    def due_picks(self, mistakes: Optional[Dict[str, Any]] = None, age: int = 6,
+                  limit: int = 4) -> List[Dict[str, str]]:
+        return self.call("duePicks", age=age, mistakes=mistakes or {}, limit=limit)["ok"]
+
     def study(self, age: int = 6, mistakes: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Open the study room and return what the screen shows."""
         return self.call("study", age=age, mistakes=mistakes or {})["ok"]

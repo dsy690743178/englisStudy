@@ -74,6 +74,10 @@ const exportsBlock = [
   "    startStudy: startStudy,",
   "    submitStudy: submitStudy,",
   "    getStudyState: function () { return studyState; },",
+  "    cleanMistakeEntry: cleanMistakeEntry,",
+  "    recordMistake: recordMistake,",
+  "    collectMistakeQuestions: collectMistakeQuestions,",
+  "    collectReviewQuestions: collectReviewQuestions,",
   "    setState: function (next) { state = next; },",
   "    getState: function () { return state; },",
   "    MAX_AGE: MAX_AGE",
@@ -261,6 +265,51 @@ const commands = {
     }
     app.setState(null);
     return { papers: papers };
+  },
+
+  /* The mistake book as the app reads it: one entry in, one validated entry out. */
+  cleanEntry: function (args) {
+    return { ok: app.cleanMistakeEntry(args.raw) };
+  },
+
+  /* One answer in the mistake book: what recordMistake() leaves behind. */
+  record: function (args) {
+    app.setState(defaultState(args.age || 6, args.mistakes || {}));
+    app.recordMistake(args.question, !!args.correct);
+    const state = app.getState();
+    const key = app.mistakeKey(args.question);
+    const entry = state.mistakes && Object.prototype.hasOwnProperty.call(state.mistakes, key)
+      ? state.mistakes[key] : null;
+    app.setState(null);
+    return { ok: entry ? { count: entry.count, dueAt: entry.dueAt, key: key } : null };
+  },
+
+  /* The review list in order: who is next in line. */
+  reviewOrder: function (args) {
+    app.setState(defaultState(args.age || 6, args.mistakes));
+    const entries = app.collectReviewQuestions();
+    const out = entries.map(function (entry) {
+      return {
+        key: entry.key,
+        count: entry.count,
+        dueAt: entry.dueAt,
+        answer: entry.question.answer,
+        due: !(entry.dueAt > Date.now())
+      };
+    });
+    app.setState(null);
+    return { ok: out };
+  },
+
+  /* The review slots of a paper: which mistakes a Challenge would actually ask. */
+  duePicks: function (args) {
+    app.setState(defaultState(args.age || 6, args.mistakes));
+    const picks = app.collectMistakeQuestions(args.limit || 4, {});
+    const out = picks.map(function (question) {
+      return { type: question.type, answer: question.answer, word: question.word || "", zh: question.zh || "" };
+    });
+    app.setState(null);
+    return { ok: out };
   },
 
   bank: function () {

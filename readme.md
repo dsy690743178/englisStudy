@@ -48,11 +48,11 @@ Themes: Auto / Light / Dark, applied before the first paint. Words and answers a
 | 13-18 | 10 | 8 | 2 |
 
 - 一张试卷不会出现重复题目；当期题池不足时，缺口自动变成复习题。
-- 复习位优先放错题本里的题（先当前阶段及以下，再后续阶段，各按错误次数排序），不够才从低龄题池补足。
+- 复习位优先放错题本里**到期**的题：等待最久的先考，刚答错、还没到复习时间的题不占复习位；不够才从低龄题池补足。
 - 挑战没有时间表：毕业前随时可以开始，失败可以立即重考。
 
 - A paper never contains the same question twice; if a stage's pool is too small, the gap becomes extra review questions.
-- Review slots are filled from your mistake list first, ordered by miss count; only a shortfall is topped up from younger stages.
+- Review slots are filled from the **due** mistakes first - the longest-waiting question comes first, and a question you just missed (not yet due) never takes a slot; only a shortfall is topped up from younger stages.
 - The Challenge has no schedule: it stays open until you graduate, and a failed paper can be retried immediately.
 
 ### 通过标准 / Passing
@@ -75,9 +75,9 @@ Typed answers go through one forgiving path: lowercase, unify curly apostrophes,
 
 ## 错题本 / Results and the review list
 
-**中文**：结果页显示本次试卷的得分与逐题回顾。答错的题进入首页的错题本：按错误次数排序，可一键整组重练。答对一次销一账，归零即移除；每道错题保存完整题目快照，即使后来题库更新也依然可以复习。
+**中文**：结果页显示本次试卷的得分与逐题回顾。答错的题进入首页的错题本，按等待时间排序，每行显示到期标签（该复习了 / 明天 / N 天后）。答对一次销一账，并按剩余错误次数安排下次复习——剩得越少等得越久（还剩 4-5 次错 1 天后回来，剩 3 次 2 天，剩 2 次 4 天，剩 1 次 7 天），归零即移除。错题本有两个练习按钮：「练习到期的 N 题」只练到期的，「全部练习 M 题」整组重练；挑战试卷里的复习位也只放到期的题。每道错题保存完整题目快照，即使后来题库更新也依然可以复习。
 
-The result screen shows the score and a question-by-question review. Mistakes feed the home-screen review list, sorted by miss count and practisable as one seeded session. A right answer removes one count and deletes the entry at zero; each mistake stores a full question snapshot, so it stays practisable even after the bank changes.
+The result screen shows the score and a question-by-question review. Mistakes feed the home-screen review list, ordered by how long they have been waiting and tagged with a due label (due now / tomorrow / in N days). A right answer removes one count and schedules the next review by what the count becomes - the closer to mastery, the longer the wait (4-5 misses left returns in 1 day, 3 in 2 days, 2 in 4 days, 1 in 7 days) - and deletes the entry at zero. The list has two practice buttons: "Practise the due N" for just the due questions and "Practise all M" for the whole list; the Challenge's review slots also only take due questions. Each mistake stores a full question snapshot, so it stays practisable even after the bank changes.
 
 ## 题库 / Word bank
 
@@ -184,7 +184,7 @@ python tools/qa/report_bank.py    # 题库报表 / per-age bank report
 
 ## 存档与重置 / Save data and reset
 
-**中文**：进度保存在 `localStorage` 的单个键 `els_state` 中（年龄、证书姓名、毕业状态、主题、错题）。读取时逐字段校验，损坏数据自动回退默认值；旧版本存档可正常迁移。`Reset` 与证书页的 `Start Over` 只删除这一个键；词典缓存是独立的可丢弃键，重置后保留。
+**中文**：进度保存在 `localStorage` 的单个键 `els_state` 中（年龄、证书姓名、毕业状态、主题、语言、错题——每道错题含错误次数、题目快照与下次复习时间）。读取时逐字段校验，损坏数据自动回退默认值；旧版本存档可正常迁移。`Reset` 与证书页的 `Start Over` 只删除这一个键；词典缓存是独立的可丢弃键，重置后保留。
 
 Progress is stored in `localStorage` under a single key, `els_state`. Every field is validated on load and malformed data falls back to defaults; older saves migrate cleanly. `Reset` removes that one key; the definition cache (`els_def_cache`) is a separate, disposable key that survives a reset.
 
