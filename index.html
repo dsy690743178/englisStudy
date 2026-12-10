@@ -790,8 +790,8 @@
     border: 1px solid var(--gold);
     border-radius: 50%;
   }
-  .stamp span { font-size: 0.52rem; letter-spacing: 0.12em; }
-  .stamp strong { font-size: 0.82rem; letter-spacing: 0.08em; }
+  .stamp span { font-size: 0.5rem; letter-spacing: 0.1em; }
+  .stamp strong { font-size: 0.7rem; letter-spacing: 0.04em; white-space: nowrap; }
   .cert-actions {
     margin-top: 22px;
     display: grid;
@@ -890,8 +890,8 @@
   <div class="brand" aria-hidden="true">
     <div class="brand-mark">ELS</div>
     <div>
-      <div class="brand-name">English Life Simulator<br><span style="font-size:0.7em;color:var(--muted)">英语人生模拟器</span></div>
-      <div class="brand-sub">Grow up with English</div>
+      <div class="brand-name" id="brandName"></div>
+      <div class="brand-sub" id="brandSub"></div>
     </div>
   </div>
 
@@ -949,7 +949,6 @@
   }
   var CERT_NAME_MAX = 48;
   var THEME_ORDER = ["system", "light", "dark"];
-  var THEME_LABELS = { system: "Auto", light: "Light", dark: "Dark" };
   var STAGE_NAMES = [
     "First Words", "Tiny Explorer", "Picture Pals", "Word Sprout", "Little Talker", "Spelling Scout",
     "Word Builder", "Junior Reader", "Language Ranger", "Spelling Pro", "Story Seeker", "Grammar Guide",
@@ -957,16 +956,6 @@
   ];
   var STAGE_NAMES_ZH = [
     "初级启蒙", "探索起步", "看图识词", "词汇萌芽", "小小对话", "拼写入门",
-    "词汇搭建", "初级阅读", "语言巡游", "拼写达人", "故事猎人", "语法向导",
-    "句子启航", "流利思考", "自信写作", "表达高手", "英语达人", "毕业"
-  ];
-  var STAGE_DESC_ZH = [
-    "看图识词", "探索起步", "看图识词", "词汇萌芽", "小小对话", "拼写入门",
-    "词汇搭建", "初级阅读", "语言巡游", "拼写达人", "故事猎人", "语法向导",
-    "句子启航", "流利思考", "自信写作", "表达高手", "英语达人", "毕业"
-  ];
-  var STAGE_SUB_ZH = [
-    "读单词，选图片", "探索起步", "看图识词", "词汇萌芽", "小小对话", "拼写入门",
     "词汇搭建", "初级阅读", "语言巡游", "拼写达人", "故事猎人", "语法向导",
     "句子启航", "流利思考", "自信写作", "表达高手", "英语达人", "毕业"
   ];
@@ -983,12 +972,18 @@
     agePill:          ["Age", "岁"],
     studyBtn:         ["Study", "学习"],
     challengeBtn:     ["Challenge", "挑战"],
-    themeAuto:        ["Auto", "自动"],
+    themeSystem:      ["Auto", "自动"],
     themeLight:       ["Light", "浅色"],
     themeDark:        ["Dark", "深色"],
     themeLabel:       ["Theme", "主题"],
     resetBtn:         ["Reset", "重置"],
+    resetAria:        ["Reset all progress", "重置所有进度"],
+    graduatedTitle:   ["You have graduated.", "你已毕业。"],
+    finishChallengeTitle: ["Finish the current challenge first.", "请先完成当前挑战。"],
+    finishReviewTitle:["Finish reviewing first.", "请先完成复习。"],
     offlineChip:      ["Offline · emoji only", "离线 · 仅显示 emoji"],
+    studyUnlimitedHint: ["Unlimited practice that never changes your age.", "不限次练习，不改变年龄。"],
+    challengeHint:    ["Every answer must be correct to grow up.", "必须全对才能升级。"],
 
     /* Home */
     stageOf:          ["Stage %s of %s", "第 %s 阶段 / 共 %s 阶段"],
@@ -996,7 +991,6 @@
     challengeReady:   ["Challenge ready", "可挑战"],
     challengeDesc:    ["Challenge ready: %s questions, every answer must be correct to grow up.", "可挑战：共 %s 题，全对即可升级。"],
     reviewBtn:        ["Review %s question(s)", "复习 %s 题"],
-    homeIntroTitle:   ["Every year brings new words.", "每年都有新单词。"],
     homeIntroBody:    ["Practise at your own pace, then take the Challenge when you are ready — a perfect run moves you up.", "按自己的节奏练习，准备好后再挑战——全对通过即可升级。"],
     homeFooter:       ["Study mode never changes your age. Only a perfect Challenge moves you forward.", "学习模式不会改变年龄，只有完美通过挑战才能升级。"],
     studyWordsBtn:    ["Study words", "学习单词"],
@@ -1004,11 +998,25 @@
     lifeSoFar:        ["Your life so far", "当前进度"],
     yearsOld:         ["YEARS OLD", "岁"],
 
+    /* Shared by the review list, Study and the result page */
+    typeEmoji:        ["Picture", "看图"],
+    typeSpell:        ["Spell", "拼写"],
+    typeSentence:     ["Sentence", "翻译"],
+    itemAge:          ["Age %s", "%s 岁"],
+    missedTag:        ["Missed %s×", "答错 %s 次"],
+    correctAnswer:    ["Correct answer", "正确答案"],
+    hearAnswerBtn:    ["Hear answer", "听答案"],
+    inSentence:       ["In a sentence", "例句"],
+    backBtn:          ["Back", "返回"],
+
     /* Review list */
     reviewListTitle:  ["Review list", "错题复习"],
     practiceQueue:    ["Practice queue", "练习队列"],
     practiceQueueDesc:["A wrong answer raises the count; a correct answer lowers it.", "答错 +1（上限 5），答对 -1，归零即移除。"],
     practiseBtn:      ["Practise these %s", "练习这 %s 题"],
+    reviewWaitingOne: ["1 question waiting.", "1 题待复习。"],
+    reviewWaiting:    ["%s questions waiting.", "%s 题待复习。"],
+    reviewNothing:    ["Nothing waiting.", "暂无待复习。"],
     emptyReview:      ["No questions to review yet — mistakes appear here as you go.", "还没有错题，答错的题会自动出现在这里。"],
 
     /* Certificate */
@@ -1017,11 +1025,12 @@
     certCompleted:    ["has completed all %s years of the English Life Simulator and passed the final challenge with every answer correct.", "已完成英语人生模拟器全部 %s 个阶段的学习，并以全对成绩通过最终挑战。"],
     graduatedAge:     ["Graduated at age %s", "于 %s 岁毕业"],
     perfectRun:       ["Graduated with a perfect challenge at every stage.", "每一级挑战均以满分通过。"],
-    stampText:        ["ENGLISH LIFE SIMULATOR · AGE %s", "英语人生模拟器 · %s 岁"],
+    stampTop:         ["ENGLISH LIFE SIMULATOR", "英语人生模拟器"],
+    stampAge:         ["· AGE %s", "· %s 岁"],
     certNameLabel:    ["Name on certificate", "证书姓名"],
     namePlaceholder:  ["Your Name", "你的姓名"],
     startOverBtn:     ["Start Over", "重新开始"],
-    certNameHint:     ['Leave the name empty to show "%s". Start Over clears all progress.', '留空显示"%s"。重新开始将清除所有进度。'],
+    certNameHint:     ["Leave the name empty to show the default name. Start Over clears all progress.", "留空则显示默认姓名。重新开始将清除所有进度。"],
 
     /* Study */
     backHome:         ["← Back to home", "← 返回首页"],
@@ -1037,6 +1046,7 @@
     newQuestionBtn:   ["New question", "换一题"],
     studyUnlimited:   ["Practice is unlimited and never changes your age.", "练习不限次数，不会改变年龄。"],
     hearWord:         ["Hear the word %s", "听单词 %s"],
+    hearWordBtn:      ["Hear word", "听单词"],
     hearAnswer:       ["Hear the correct answer", "听正确答案"],
     answerChip:       ["Answer", "答案"],
 
@@ -1051,7 +1061,7 @@
     challengeChip:    ["Challenge", "挑战"],
     challengeInfo:    ["%s questions · every answer must be correct", "共 %s 题 · 必须全对"],
     scoreLabel:       ["Score", "得分"],
-    questionOf:       ["Question", "第"],
+    questionNo:       ["Question %s", "第 %s 题"],
     checkBtnQuiz:     ["Check", "提交"],
     nextQuestionBtn:  ["Next question", "下一题"],
     seeResultsBtn:    ["See results", "查看结果"],
@@ -1068,21 +1078,17 @@
     perfectRunSub:    ["Perfect run", "满分通关"],
     notYetSub:        ["Not yet", "还需努力"],
     questionByQuestion:["Question by question review", "逐题回顾"],
-    practBtn:         ["Practise these %s", "练习这 %s 题"],
+    practiseBtn:      ["Practise these %s", "练习这 %s 题"],
     nothingToPractise:["Nothing to practise", "无需练习"],
     definitionsBtn:   ["Show %s word meaning(s)", "查看 %s 个单词释义"],
     nextStageBtn:     ["Next stage", "下一关"],
     tryAgainBtn:      ["Try again", "再试一次"],
     continueBtn:      ["Continue", "继续"],
-    yourAnswer:       ["Your answer", "你的答案"],
-    correctAnswer:    ["Correct answer", "正确答案"],
+    resultYourAnswer: ["Your answer", "你的答案"],
     resultTip:        ["These questions are now in your review list — keep practising from the home screen.", "这些题目已加入错题本——回首页继续练习。"],
     perfectTip:       ["Perfect run — nothing was added to your review list. Keep it up.", "满分通过——没有错题。继续保持！"],
     typeCorrect:      ["Correct", "正确"],
     typeWrong:        ["Wrong", "错误"],
-    typeEmoji:        ["Picture", "看图"],
-    typeSpell:        ["Spell", "拼写"],
-    typeSentence:     ["Sentence", "翻译"],
 
     /* Confirmation dialogs */
     resetTitle:       ["Reset everything?", "重置所有内容？"],
@@ -1096,7 +1102,6 @@
     exitQuizConfirm:  ["Leave", "退出"],
     cancelBtn:        ["Cancel", "取消"],
     confirmBtn:       ["Confirm", "确认"],
-    areYouSure:       ["Are you sure?", "确定吗？"],
 
     /* Definition */
     definitionLoading:["Looking up", "正在查询"],
@@ -1108,52 +1113,30 @@
     /* Language toggle */
     langBilingual:    ["Bilingual", "双语"],
     langEnglish:      ["English only", "仅英文"],
-
-    /* Used in t(key, default) calls from renderHome */
-    challengeReady:   ["Challenge ready", "可挑战"],
-    yearsOld:         ["YEARS OLD", "岁"],
-    homeIntroBody:    ["Practise at your own pace, then take the Challenge when you are ready — a perfect run moves you up.", "按自己的节奏练习，准备好后再挑战——全对通过即可升级。"],
-    studyWordsBtn:    ["Study words", "学习单词"],
-    challengeBtnHome: ["Challenge", "挑战"],
-    lifeSoFar:        ["Your life so far", "当前进度"],
-    homeFooter:       ["Study mode never changes your age. Only a perfect Challenge moves you forward.", "学习模式不会改变年龄，只有完美通过挑战才能升级。"],
-
-    /* Used in renderChrome */
-    studyBtn:         ["Study", "学习"],
-    challengeBtn:     ["Challenge", "挑战"],
-    studyUnlimitedHint: ["Unlimited practice that never changes your age.", "不限次练习，不改变年龄。"],
-    challengeHint:    ["Every answer must be correct to grow up.", "必须全对才能升级。"],
-    resetBtn:         ["Reset", "重置"],
   };
 
   /* Returns the display string for a UI key.
-     lang = "bilingual" → "中文 English" (zh first, en in parens for short keys, zh above en for long)
+     lang = "bilingual" → short labels read "中文 English", long text reads Chinese only
      lang = "en"        → "English"
      lang = "zh"        → "中文" */
   function t(key) {
-    var lang = state.lang || "bilingual";
+    var lang = (state && state.lang) || "bilingual";
     var pair = UI[key];
     var en = pair ? pair[0] : "";
     var zh = pair ? pair[1] : "";
-
-    /* Collect interpolation arguments (%s placeholders) */
     var args = [];
     for (var i = 1; i < arguments.length; i++) { args.push(arguments[i]); }
+    /* Each language is interpolated on its own so both sides get every argument. */
     function interp(template) {
-      if (!args.length) { return template; }
-      return template.replace(/%s/g, function() { return args.shift(); });
+      var used = 0;
+      return String(template).replace(/%s/g, function() { return used < args.length ? args[used++] : ""; });
     }
 
     if (lang === "en") { return interp(en || key); }
     if (lang === "zh") { return interp(zh || en || key); }
-    /* bilingual: short labels get "中文 English", long text gets Chinese only */
     if (!zh) { return interp(en || key); }
-    if (en && en.length < 25) { return interp(zh + ' ' + en); }
+    if (en && en.length < 25) { return interp(zh) + " " + interp(en); }
     return interp(zh);
-  }
-
-  function tKey(key, fallback) {
-    return UI[key] ? UI[key][0] : (fallback || key);
   }
 
   function stageName(age) {
@@ -1162,6 +1145,13 @@
 
   function stageNameZh(age) {
     return STAGE_NAMES_ZH[age - 1] || STAGE_NAMES_ZH[0];
+  }
+
+  /* Stage title as markup: Chinese over English when bilingual. */
+  function stageTitleHtml(age) {
+    if (state.lang === "en") { return esc(stageName(age)); }
+    if (state.lang === "zh") { return esc(stageNameZh(age)); }
+    return esc(stageNameZh(age)) + '<br><span class="title-soft">' + esc(stageName(age)) + '</span>';
   }
 
   /* AI-generated cover art, inlined at build time so the app stays a single file. */
@@ -1506,10 +1496,6 @@
     return !!state && !state.graduated;
   }
 
-  function stageName(age) {
-    return STAGE_NAMES[age - 1] || STAGE_NAMES[0];
-  }
-
   /* ================= Dialog helpers ================= */
   function setBackgroundInert(on) {
     var targets = [
@@ -1563,7 +1549,8 @@
     dialogFocusReturn = document.activeElement;
     $("#confirmTitle").textContent = title;
     $("#confirmMessage").textContent = message;
-    $("#confirmOk").textContent = confirmLabel || "Confirm";
+    $("#confirmOk").textContent = confirmLabel || t("confirmBtn");
+    $("#confirmCancel").textContent = t("cancelBtn");
     $("#confirmOverlay").hidden = false;
     document.body.classList.add("modal-open");
     setBackgroundInert(true);
@@ -1601,6 +1588,9 @@
   }
 
   function renderChrome() {
+    var netChip = $("#netChip");
+    if (netChip) { netChip.textContent = t("offlineChip"); }
+
     var ageEl = $("#ageDisplay");
     if (ageEl) {
       if (state.lang === "bilingual") {
@@ -1616,49 +1606,54 @@
        may silently discard them. */
     var reviewing = (view === "result" && !!resultState) || view === "review";
 
+    var lockedTitle = state.graduated
+      ? t("graduatedTitle")
+      : (quizSession ? t("finishChallengeTitle") : (reviewing ? t("finishReviewTitle") : ""));
+
     var studyBtn = $("#studyBtn");
     if (studyBtn) {
       studyBtn.disabled = state.graduated || !!quizSession || reviewing;
       studyBtn.textContent = t("studyBtn");
-      if (state.graduated) {
-        studyBtn.title = state.lang === "bilingual" ? "You have graduated. · 你已毕业。" : (state.lang === "zh" ? "你已毕业。" : "You have graduated.");
-      } else if (quizSession) {
-        studyBtn.title = state.lang === "bilingual" ? "Finish the current challenge first. · 请先完成当前挑战。" : (state.lang === "zh" ? "请先完成当前挑战。" : "Finish the current challenge first.");
-      } else if (reviewing) {
-        studyBtn.title = state.lang === "bilingual" ? "Finish reviewing first. · 请先完成复习。" : (state.lang === "zh" ? "请先完成复习。" : "Finish reviewing first.");
-      } else {
-        studyBtn.title = t("studyUnlimitedHint");
-      }
+      studyBtn.title = lockedTitle || t("studyUnlimitedHint");
     }
 
     var quizBtn = $("#quizBtn");
     if (quizBtn) {
       quizBtn.disabled = !quizAvailable() || !!quizSession || reviewing;
       quizBtn.textContent = t("challengeBtn");
-      if (state.graduated) {
-        quizBtn.title = state.lang === "bilingual" ? "You have graduated. · 你已毕业。" : (state.lang === "zh" ? "你已毕业。" : "You have graduated.");
-      } else if (quizSession) {
-        quizBtn.title = state.lang === "bilingual" ? "Finish the current challenge first. · 请先完成当前挑战。" : (state.lang === "zh" ? "请先完成当前挑战。" : "Finish the current challenge first.");
-      } else if (reviewing) {
-        quizBtn.title = state.lang === "bilingual" ? "Finish reviewing first. · 请先完成复习。" : (state.lang === "zh" ? "请先完成复习。" : "Finish reviewing first.");
-      } else {
-        quizBtn.title = t("challengeHint");
-      }
+      quizBtn.title = lockedTitle || t("challengeHint");
     }
 
-    var resetBtn = $("#resetBtn");
-    if (resetBtn) { resetBtn.disabled = !!quizSession; resetBtn.textContent = t("resetBtn"); }
+    var brandName = $("#brandName");
+    if (brandName) {
+      brandName.innerHTML = state.lang === "bilingual"
+        ? esc(UI.brandTitle[1]) + '<br><span style="font-size:0.7em;color:var(--muted)">' + esc(UI.brandTitle[0]) + '</span>'
+        : esc(UI.brandTitle[state.lang === "zh" ? 1 : 0]);
+    }
+    var brandSub = $("#brandSub");
+    if (brandSub) { brandSub.textContent = state.lang === "bilingual" ? UI.brandSub[1] + ' · ' + UI.brandSub[0] : UI.brandSub[state.lang === "zh" ? 1 : 0]; }
 
+    var resetBtn = $("#resetBtn");
+    if (resetBtn) {
+      resetBtn.disabled = !!quizSession;
+      resetBtn.textContent = t("resetBtn");
+      resetBtn.setAttribute("aria-label", t("resetAria"));
+    }
+
+    var themeKey = state.theme === "light" ? "themeLight" : (state.theme === "dark" ? "themeDark" : "themeSystem");
     var themeLabel = $("#themeLabel");
-    if (themeLabel) { themeLabel.textContent = THEME_LABELS[state.theme] || "Auto"; }
+    if (themeLabel) { themeLabel.textContent = t(themeKey); }
     var themeBtn = $("#themeBtn");
     if (themeBtn) {
-      themeBtn.setAttribute("aria-label", "Theme: " + (THEME_LABELS[state.theme] || "Auto") + ". Change theme.");
+      themeBtn.setAttribute("aria-label", t("themeLabel") + ": " + t(themeKey) + ".");
     }
 
     /* Language button */
     var langBtn = $("#langBtn");
-    if (langBtn) { langBtn.disabled = !!quizSession || reviewing; }
+    if (langBtn) {
+      langBtn.disabled = !!quizSession || reviewing;
+      langBtn.setAttribute("aria-label", t("langBilingual") + " / " + t("langEnglish"));
+    }
     var langLabel = $("#langLabel");
     if (langLabel) {
       langLabel.textContent = state.lang === "en" ? "EN" : "双语";
@@ -1713,7 +1708,7 @@
       '<div class="card-top">' +
         '<div>' +
           '<p class="eyebrow">' + t("stageOf", state.currentAge, MAX_AGE) + '</p>' +
-          '<h1 id="cardTitle" tabindex="-1">' + esc(stageName(state.currentAge)) + '<br>' +
+          '<h1 id="cardTitle" tabindex="-1">' + stageTitleHtml(state.currentAge) + '<br>' +
             '<span class="title-soft">' + t("atAge", state.currentAge) + '</span></h1>' +
         '</div>' +
         '<span class="status-chip is-ready">' + t("challengeReady") + '</span>' +
@@ -1721,7 +1716,7 @@
       '<div class="hero">' +
         '<div class="age-orb" aria-hidden="true">' +
           '<span class="age-num">' + state.currentAge + '</span>' +
-          '<span class="age-unit">' + tKey("yearsOld", "YEARS OLD") + '</span>' +
+          '<span class="age-unit">' + t("yearsOld") + '</span>' +
         '</div>' +
         '<div class="hero-copy">' +
           '<p class="lede">' + t("homeIntroBody") + '</p>' +
@@ -1786,47 +1781,47 @@
       var q = entry.question;
       var prompt = q.type === "emoji" ? q.word : q.zh;
       var promptAttr = q.type === "emoji" ? "" : ' lang="zh-CN"';
-      var typeLabel = q.type === "emoji" ? "Picture" : (q.type === "spell" ? "Spell" : "Sentence");
+      var typeLabel = t(q.type === "emoji" ? "typeEmoji" : (q.type === "spell" ? "typeSpell" : "typeSentence"));
       var spoken = q.type === "emoji" ? q.word : q.answer;
       listHtml +=
         '<li class="result-item">' +
           '<div class="result-top">' +
             '<span class="result-no">' + (i + 1) + '</span>' +
-            '<span class="result-type">' + typeLabel + ' · Age ' + entry.age + '</span>' +
-            '<span class="result-tag">Missed ' + entry.count + '×</span>' +
+            '<span class="result-type">' + esc(typeLabel) + ' · ' + esc(t("itemAge", entry.age)) + '</span>' +
+            '<span class="result-tag">' + esc(t("missedTag", entry.count)) + '</span>' +
           '</div>' +
           '<p class="result-prompt"' + promptAttr + '>' + esc(prompt) + '</p>' +
-          '<p class="result-line">Correct answer: <strong>' + esc(q.answer) + '</strong> ' +
+          '<p class="result-line">' + esc(t("correctAnswer")) + ': <strong>' + esc(q.answer) + '</strong> ' +
             answerButtonHtml(spoken) + '</p>' +
           exampleHtml(q) +
         '</li>';
     }
 
     var body = entries.length
-      ? '<ul class="result-list" aria-label="Review list">' + listHtml + '</ul>'
-      : '<p class="type-hint">Nothing is waiting for review. Missed questions from Study and Challenge land here.</p>';
+      ? '<ul class="result-list" aria-label="' + esc(t("reviewListTitle")) + '">' + listHtml + '</ul>'
+      : '<p class="type-hint">' + esc(t("emptyReview")) + '</p>';
     var actions = entries.length
-      ? '<button type="button" class="btn btn-soft" data-action="review-practice">Practise these ' + entries.length + '</button>' +
-        '<button type="button" class="btn btn-primary" data-action="back-home">Back</button>'
-      : '<button type="button" class="btn btn-primary" data-action="back-home">Back</button>';
+      ? '<button type="button" class="btn btn-soft" data-action="review-practice">' + esc(t("practiseBtn", entries.length)) + '</button>' +
+        '<button type="button" class="btn btn-primary" data-action="back-home">' + esc(t("backBtn")) + '</button>'
+      : '<button type="button" class="btn btn-primary" data-action="back-home">' + esc(t("backBtn")) + '</button>';
     var subtitle = entries.length
-      ? entries.length + ' question' + (entries.length === 1 ? "" : "s") + ' waiting.'
-      : 'Nothing waiting.';
+      ? (entries.length === 1 ? t("reviewWaitingOne") : t("reviewWaiting", entries.length))
+      : t("reviewNothing");
 
     card.setAttribute("aria-labelledby", "cardTitle");
     card.innerHTML =
       '<div class="mode-bar">' +
-        '<span class="status-chip">Review list</span>' +
+        '<span class="status-chip">' + esc(t("reviewListTitle")) + '</span>' +
       '</div>' +
       '<div class="card-top">' +
         '<div>' +
-          '<p class="eyebrow">Practice queue</p>' +
-          '<h1 id="cardTitle" tabindex="-1">Review list<br><span class="title-soft">' + subtitle + '</span></h1>' +
+          '<p class="eyebrow">' + esc(t("practiceQueue")) + '</p>' +
+          '<h1 id="cardTitle" tabindex="-1">' + esc(t("reviewListTitle")) + '<br><span class="title-soft">' + esc(subtitle) + '</span></h1>' +
         '</div>' +
       '</div>' +
       body +
       '<div class="quiz-actions">' + actions + '</div>' +
-      '<p class="type-hint">A wrong answer raises the count; a correct answer lowers it.</p>';
+      '<p class="type-hint">' + esc(t("practiceQueueDesc")) + '</p>';
     focusView("review", "#cardTitle");
   }
 
@@ -1834,30 +1829,31 @@
   function renderCertificate() {
     var card = $("#appCard");
     if (!card) { return; }
-    var name = (state.certName || "").trim() || "Your Name";
+    var placeholder = t("namePlaceholder");
+    var name = (state.certName || "").trim() || placeholder;
     card.setAttribute("aria-labelledby", "certTitle");
     card.innerHTML =
       '<div class="certificate">' +
         '<div class="cert-inner">' +
-          '<p class="cert-eyebrow">English Life Simulator</p>' +
-          '<h1 class="cert-title" id="certTitle" tabindex="-1">Certificate of Graduation</h1>' +
+          '<p class="cert-eyebrow">' + esc(t("brandTitle")) + '</p>' +
+          '<h1 class="cert-title" id="certTitle" tabindex="-1">' + esc(t("certTitle")) + '</h1>' +
           '<div class="cert-rule" aria-hidden="true"></div>' +
-          '<p class="cert-line">This certifies that</p>' +
+          '<p class="cert-line">' + esc(t("certCertifies")) + '</p>' +
           '<div class="cert-name" id="certNameDisplay">' + esc(name) + '</div>' +
-          '<p class="cert-line">has completed all 18 years of the English Life Simulator<br>and passed the final challenge with every answer correct.</p>' +
+          '<p class="cert-line">' + esc(t("certCompleted", MAX_AGE)) + '</p>' +
           '<div class="cert-footer">' +
-            '<div class="cert-meta"><span>Graduated at age 18</span><span>Graduated with a perfect challenge at every stage.</span></div>' +
-            '<div class="stamp" aria-hidden="true"><span>ENGLISH LIFE<br>SIMULATOR</span><strong>· AGE 18</strong></div>' +
+            '<div class="cert-meta"><span>' + esc(t("graduatedAge", MAX_AGE)) + '</span><span>' + esc(t("perfectRun")) + '</span></div>' +
+            '<div class="stamp" aria-hidden="true"><span>' + esc(t("stampTop")) + '</span><strong>' + esc(t("stampAge", MAX_AGE)) + '</strong></div>' +
           '</div>' +
         '</div>' +
         '<div class="cert-actions">' +
-          '<label class="field-label" for="certName">Name on certificate</label>' +
+          '<label class="field-label" for="certName">' + esc(t("certNameLabel")) + '</label>' +
           '<div class="cert-input-row">' +
             '<input class="text-input" id="certName" type="text" maxlength="48" autocomplete="off" ' +
-              'placeholder="Your Name" value="' + esc(state.certName) + '">' +
-            '<button type="button" class="btn btn-soft" data-action="start-over">Start Over</button>' +
+              'placeholder="' + esc(placeholder) + '" value="' + esc(state.certName) + '">' +
+            '<button type="button" class="btn btn-soft" data-action="start-over">' + esc(t("startOverBtn")) + '</button>' +
           '</div>' +
-          '<p class="cert-hint">Leave the name empty to show “Your Name”. Start Over clears all progress.</p>' +
+          '<p class="cert-hint">' + esc(t("certNameHint")) + '</p>' +
         '</div>' +
       '</div>';
     focusView("certificate", "#certTitle");
@@ -1982,7 +1978,7 @@
       }
     }
     var zh = String(question.exampleZh || "").trim();
-    return '<p class="example-line"><span class="example-label">In a sentence</span>' +
+    return '<p class="example-line"><span class="example-label">' + esc(t("inSentence")) + '</span>' +
       '<span class="example-en">' + marked + '</span>' +
       (zh ? '<span class="example-zh" lang="zh-CN">' + esc(zh) + '</span>' : '') +
       '</p>';
@@ -2197,25 +2193,25 @@
         optionHtml += emojiOptionHtml("study-emoji", q.options[i], optionWords[i] || "");
       }
       body =
-        '<p class="prompt-label">Which picture matches this word?</p>' +
+        '<p class="prompt-label">' + esc(t("whichPicture")) + '</p>' +
         '<div class="word-row">' +
           '<div class="word-xl">' + esc(q.word) + '</div>' +
           '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(q.word) + '" ' +
-            'aria-label="Hear the word ' + esc(q.word) + '">▶ Hear word</button>' +
+            'aria-label="' + esc(t("hearWord", q.word)) + '">▶ ' + esc(t("hearWordBtn")) + '</button>' +
         '</div>' +
         '<div class="option-grid">' + optionHtml + '</div>' +
         '<div class="feedback" id="studyFeedback" aria-live="polite"></div>' +
         '<div class="definition-slot" id="studyDefinition" hidden></div>';
     } else {
-      var label = q.type === "spell" ? "Write it in English" : "Translate this sentence into English";
+      var label = q.type === "spell" ? t("writeInEnglish") : t("translateSentence");
       body =
-        '<p class="prompt-label">' + label + '</p>' +
+        '<p class="prompt-label">' + esc(label) + '</p>' +
         '<div class="prompt-zh" lang="zh-CN">' + esc(q.zh) + '</div>' +
-        '<label class="field-label" for="studyInput">Your English answer</label>' +
+        '<label class="field-label" for="studyInput">' + esc(t("yourAnswer")) + '</label>' +
         '<div class="input-row">' +
           '<input class="text-input" id="studyInput" type="text" autocomplete="off" autocapitalize="off" ' +
             'spellcheck="false" aria-describedby="studyFeedback">' +
-          '<button type="button" class="btn btn-primary" data-action="study-check">Check</button>' +
+          '<button type="button" class="btn btn-primary" data-action="study-check">' + esc(t("checkBtn")) + '</button>' +
         '</div>' +
         '<div class="feedback" id="studyFeedback" aria-live="polite"></div>' +
         '<div class="answer-area" id="studyAnswerArea" hidden></div>' +
@@ -2225,18 +2221,18 @@
     card.setAttribute("aria-labelledby", "cardTitle");
     card.innerHTML =
       '<div class="mode-bar">' +
-        '<button type="button" class="link-btn" data-action="back-home">← Back to home</button>' +
-        '<span class="status-chip">Study · Age ' + state.currentAge + '</span>' +
+        '<button type="button" class="link-btn" data-action="back-home">' + esc(t("backHome")) + '</button>' +
+        '<span class="status-chip">' + esc(t("studyLabel")) + ' · ' + esc(t("itemAge", state.currentAge)) + '</span>' +
       '</div>' +
       '<div class="card-top">' +
         '<div>' +
-          '<p class="eyebrow">Practice room</p>' +
-          '<h1 id="cardTitle" tabindex="-1">No pressure.<br><span class="title-soft">Grow at your own pace.</span></h1>' +
+          '<p class="eyebrow">' + esc(t("practiceRoom")) + '</p>' +
+          '<h1 id="cardTitle" tabindex="-1">' + esc(t("noPressure")) + '<br><span class="title-soft">' + esc(t("growAtPace")) + '</span></h1>' +
         '</div>' +
       '</div>' +
       '<div class="question-panel">' + body + '</div>' +
-      '<div class="quiz-actions"><button type="button" class="btn btn-soft" data-action="new-word">New question</button></div>' +
-      '<p class="tiny-note">Practice is unlimited and never changes your age.</p>';
+      '<div class="quiz-actions"><button type="button" class="btn btn-soft" data-action="new-word">' + esc(t("newQuestionBtn")) + '</button></div>' +
+      '<p class="tiny-note">' + esc(t("studyUnlimited")) + '</p>';
 
     if (q.type === "emoji") {
       focusView("study:" + studyState.qid, '[data-action="study-emoji"]');
@@ -2252,10 +2248,9 @@
     if (!area) { return; }
     area.hidden = false;
     area.innerHTML =
-      '<span class="score-chip">Answer</span>' +
+      '<span class="score-chip">' + esc(t("answerChip")) + '</span>' +
       '<strong>' + esc(q.answer) + '</strong>' +
-      '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(q.answer) + '" ' +
-        'aria-label="Hear the correct answer">▶ Hear answer</button>' +
+      answerButtonHtml(q.answer) +
       exampleHtml(q);
   }
 
@@ -2271,7 +2266,7 @@
     if (!normalizeAnswer(value)) {
       if (feedback) {
         feedback.className = "feedback is-bad";
-        feedback.textContent = "Type an answer first.";
+        feedback.textContent = t("typeAnswerFirst");
       }
       input.focus();
       return;
@@ -2282,10 +2277,10 @@
     if (feedback) {
       if (correct) {
         feedback.className = "feedback is-good";
-        feedback.textContent = "Correct! Well done.";
+        feedback.textContent = t("correctWellDone");
       } else {
         feedback.className = "feedback is-bad";
-        feedback.textContent = "Not quite. Compare with the answer below, then try again.";
+        feedback.textContent = t("notQuiteCompare");
       }
     }
     revealStudyAnswer(q);
@@ -2320,7 +2315,7 @@
       for (var i = 0; i < options.length; i++) { options[i].disabled = true; }
       if (feedback) {
         feedback.className = "feedback is-good";
-        feedback.textContent = "Awesome!";
+        feedback.textContent = t("awesome");
       }
       showStudyDefinition(q, studyState.qid);
       var nextBtn = $('[data-action="new-word"]');
@@ -2331,7 +2326,7 @@
       button.classList.add("shake");
       if (feedback) {
         feedback.className = "feedback is-bad";
-        feedback.textContent = "Not that one — try again.";
+        feedback.textContent = t("notThatTryAgain");
       }
     }
   }
@@ -2511,37 +2506,37 @@
         optionHtml += emojiOptionHtml("quiz-emoji", q.options[i], optionWords[i] || "");
       }
       body =
-        '<p class="prompt-label">Which picture matches this word?</p>' +
+        '<p class="prompt-label">' + esc(t("whichPicture")) + '</p>' +
         '<div class="word-row">' +
           '<div class="word-xl">' + esc(q.word) + '</div>' +
           '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(q.word) + '" ' +
-            'aria-label="Hear the word ' + esc(q.word) + '">▶ Hear word</button>' +
+            'aria-label="' + esc(t("hearWord", q.word)) + '">▶ ' + esc(t("hearWordBtn")) + '</button>' +
         '</div>' +
         '<div class="option-grid">' + optionHtml + '</div>';
     } else {
-      var label = q.type === "spell" ? "Write it in English" : "Translate this sentence into English";
+      var label = q.type === "spell" ? t("writeInEnglish") : t("translateSentence");
       body =
-        '<p class="prompt-label">' + label + '</p>' +
+        '<p class="prompt-label">' + esc(label) + '</p>' +
         '<div class="prompt-zh" lang="zh-CN">' + esc(q.zh) + '</div>' +
-        '<label class="field-label" for="quizInput">Your English answer</label>' +
+        '<label class="field-label" for="quizInput">' + esc(t("yourAnswer")) + '</label>' +
         '<div class="input-row">' +
           '<input class="text-input" id="quizInput" type="text" autocomplete="off" autocapitalize="off" ' +
             'spellcheck="false" aria-describedby="quizFeedback">' +
-          '<button type="button" class="btn btn-primary" data-action="quiz-check">Check</button>' +
+          '<button type="button" class="btn btn-primary" data-action="quiz-check">' + esc(t("checkBtnQuiz")) + '</button>' +
         '</div>';
     }
 
     card.setAttribute("aria-labelledby", "cardTitle");
     card.innerHTML =
       '<div class="mode-bar">' +
-        '<span class="status-chip">Challenge · ' + total + ' questions · every answer must be correct</span>' +
-        '<span class="score-chip">Score <strong id="quizScore">' + session.score + '</strong> / ' +
+        '<span class="status-chip">' + esc(t("challengeChip")) + ' · ' + esc(t("challengeInfo", total)) + '</span>' +
+        '<span class="score-chip">' + esc(t("scoreLabel")) + ' <strong id="quizScore">' + session.score + '</strong> / ' +
           total + '</span>' +
       '</div>' +
       '<div class="card-top">' +
         '<div>' +
-          '<p class="eyebrow">Challenge</p>' +
-          '<h1 id="cardTitle" tabindex="-1">Question ' + number +
+          '<p class="eyebrow">' + esc(t("challengeChip")) + '</p>' +
+          '<h1 id="cardTitle" tabindex="-1">' + esc(t("questionNo", number)) +
             ' <span class="title-soft">/ ' + total + '</span></h1>' +
         '</div>' +
       '</div>' +
@@ -2550,10 +2545,10 @@
       '<div class="question-panel quiz-q">' + body + '</div>' +
       '<div class="feedback" id="quizFeedback" aria-live="polite"></div>' +
       '<div class="quiz-actions">' +
-        '<button type="button" class="btn btn-primary" id="quizNext" data-action="quiz-next" hidden>Next question</button>' +
-        '<button type="button" class="btn btn-ghost btn-small" data-action="quiz-exit">Exit quiz</button>' +
+        '<button type="button" class="btn btn-primary" id="quizNext" data-action="quiz-next" hidden>' + esc(t("nextQuestionBtn")) + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-small" data-action="quiz-exit">' + esc(t("exitQuizBtn")) + '</button>' +
       '</div>' +
-      '<p class="type-hint">Your first answer counts. The question locks once you submit.</p>';
+      '<p class="type-hint">' + esc(t("firstAnswerCounts")) + '</p>';
 
     if (q.type === "emoji") {
       focusView("quiz:" + session.index, '[data-action="quiz-emoji"]');
@@ -2566,7 +2561,7 @@
 
   function answerButtonHtml(answer) {
     return '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(answer) + '" ' +
-      'aria-label="Hear the correct answer">▶ Hear answer</button>';
+      'aria-label="' + esc(t("hearAnswer")) + '">▶ ' + esc(t("hearAnswerBtn")) + '</button>';
   }
 
   function completeQuizAnswerUI(q, isCorrect) {
@@ -2579,17 +2574,17 @@
     if (feedback) {
       if (isCorrect) {
         feedback.className = "feedback is-good";
-        feedback.innerHTML = "Correct!" + (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
+        feedback.innerHTML = esc(t("correct")) + (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
       } else {
         feedback.className = "feedback is-bad";
-        feedback.innerHTML = 'Not quite. The answer is <span class="answer">' + esc(q.answer) + '</span>' +
+        feedback.innerHTML = esc(t("notQuiteAnswer")) + ' <span class="answer">' + esc(q.answer) + '</span>' +
           (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
       }
     }
 
     if (next) {
       next.hidden = false;
-      next.textContent = quizSession.index >= quizSession.questions.length - 1 ? "See results" : "Next question";
+      next.textContent = quizSession.index >= quizSession.questions.length - 1 ? t("seeResultsBtn") : t("nextQuestionBtn");
       next.focus();
     }
   }
@@ -2630,7 +2625,7 @@
       var emptyFeedback = $("#quizFeedback");
       if (emptyFeedback) {
         emptyFeedback.className = "feedback is-bad";
-        emptyFeedback.textContent = "Type an answer first.";
+        emptyFeedback.textContent = t("typeAnswerFirst");
       }
       input.focus();
       return;
@@ -2705,62 +2700,58 @@
       if (!item.correct) { wrongCount += 1; }
       var prompt = q.type === "emoji" ? q.word : q.zh;
       var promptAttr = q.type === "emoji" ? "" : ' lang="zh-CN"';
-      var typeLabel = q.type === "emoji" ? "Picture" : (q.type === "spell" ? "Spell" : "Sentence");
+      var typeLabel = t(q.type === "emoji" ? "typeEmoji" : (q.type === "spell" ? "typeSpell" : "typeSentence"));
       var given = String(item.given == null || item.given === "" ? "—" : item.given);
       var spoken = q.type === "emoji" ? q.word : q.answer;
       listHtml +=
         '<li class="result-item ' + (item.correct ? "is-correct" : "is-wrong") + '">' +
           '<div class="result-top">' +
             '<span class="result-no">' + (i + 1) + '</span>' +
-            '<span class="result-type">' + typeLabel + '</span>' +
-            '<span class="result-tag">' + (item.correct ? "Correct" : "Wrong") + '</span>' +
+            '<span class="result-type">' + esc(typeLabel) + '</span>' +
+            '<span class="result-tag">' + esc(t(item.correct ? "typeCorrect" : "typeWrong")) + '</span>' +
           '</div>' +
           '<p class="result-prompt"' + promptAttr + '>' + esc(prompt) + '</p>' +
-          '<p class="result-line">Your answer: <strong>' + esc(given) + '</strong></p>' +
-          '<p class="result-line">Correct answer: <strong>' + esc(q.answer) + '</strong> ' +
+          '<p class="result-line">' + esc(t("resultYourAnswer")) + ': <strong>' + esc(given) + '</strong></p>' +
+          '<p class="result-line">' + esc(t("correctAnswer")) + ': <strong>' + esc(q.answer) + '</strong> ' +
             answerButtonHtml(spoken) + '</p>' +
           exampleHtml(q) +
           '<div class="definition-slot" id="defSlot' + i + '" hidden></div>' +
         '</li>';
     }
 
-    var practiceLabel = wrongCount
-      ? "Practise these " + wrongCount
-      : "Nothing to practise";
+    var practiceLabel = wrongCount ? t("practiseBtn", wrongCount) : t("nothingToPractise");
     /* Definitions are optional extras, so they are only loaded on request and only for
        the missed single-word questions - never in bulk. */
     var lookupTargets = collectLookupTargets();
     var lookupHtml = lookupTargets.length
-      ? '<button type="button" class="btn btn-ghost" data-action="result-definitions">Show ' +
-        lookupTargets.length + ' word meaning' + (lookupTargets.length === 1 ? "" : "s") + '</button>'
+      ? '<button type="button" class="btn btn-ghost" data-action="result-definitions">' +
+        esc(t("definitionsBtn", lookupTargets.length)) + '</button>'
       : "";
     var retryHtml = state.graduated
       ? ""
       : '<button type="button" class="btn btn-ghost" data-action="result-retry">' +
-        (resultState.passed ? "Next stage" : "Try again") + '</button>';
-    var footnoteHtml = wrongCount
-      ? '<p class="type-hint">These questions are now in your review list — keep practising from the home screen.</p>'
-      : '<p class="type-hint">Perfect run — nothing was added to your review list. Keep it up.</p>';
+        esc(t(resultState.passed ? "nextStageBtn" : "tryAgainBtn")) + '</button>';
+    var footnoteHtml = '<p class="type-hint">' + esc(t(wrongCount ? "resultTip" : "perfectTip")) + '</p>';
     card.setAttribute("aria-labelledby", "cardTitle");
     card.innerHTML =
       '<div class="mode-bar">' +
-        '<span class="status-chip">Challenge review</span>' +
-        '<span class="score-chip">Score <strong>' + resultState.score + '</strong> / ' + total + '</span>' +
+        '<span class="status-chip">' + esc(t("challengeReview")) + '</span>' +
+        '<span class="score-chip">' + esc(t("scoreLabel")) + ' <strong>' + resultState.score + '</strong> / ' + total + '</span>' +
       '</div>' +
       '<div class="card-top">' +
         '<div>' +
-          '<p class="eyebrow">' + (resultState.passed ? "Perfect run" : "Not yet") + '</p>' +
+          '<p class="eyebrow">' + esc(t(resultState.passed ? "perfectRunSub" : "notYetSub")) + '</p>' +
           '<h1 id="cardTitle" tabindex="-1">' +
-            (resultState.passed ? "Perfect run!" : "Not yet — every answer must be correct.") +
-            '<br><span class="title-soft">' + resultState.score + ' / ' + total + ' correct.</span></h1>' +
+            esc(t(resultState.passed ? "perfectRunTitle" : "notYetTitle")) +
+            '<br><span class="title-soft">' + esc(t("scoreSummary", resultState.score, total)) + '</span></h1>' +
         '</div>' +
       '</div>' +
-      '<ul class="result-list" aria-label="Question by question review">' + listHtml + '</ul>' +
+      '<ul class="result-list" aria-label="' + esc(t("questionByQuestion")) + '">' + listHtml + '</ul>' +
       '<div class="quiz-actions">' +
         '<button type="button" class="btn btn-soft" data-action="result-practice"' + (wrongCount ? "" : " disabled") + '>' +
-          practiceLabel + '</button>' +
+          esc(practiceLabel) + '</button>' +
         lookupHtml +
-        '<button type="button" class="btn btn-primary" data-action="result-continue">Continue</button>' +
+        '<button type="button" class="btn btn-primary" data-action="result-continue">' + esc(t("continueBtn")) + '</button>' +
         retryHtml +
       '</div>' +
       footnoteHtml;
@@ -2794,9 +2785,9 @@
   function requestExitQuiz() {
     if (!quizSession) { return; }
     openConfirm(
-      "Exit this challenge?",
-      "Your answers so far will be discarded. This attempt ends here, but mistakes you already answered stay in your review list.",
-      "Exit challenge",
+      t("exitQuizTitle"),
+      t("exitQuizMessage"),
+      t("exitQuizConfirm"),
       abandonQuiz
     );
   }
@@ -2948,7 +2939,7 @@
       '</p>';
     for (var m = 0; m < entry.meanings.length; m++) {
       var meaning = entry.meanings[m];
-      html += '<p class="definition-pos">' + esc(meaning.partOfSpeech || "meaning") + '</p>' +
+      html += '<p class="definition-pos">' + esc(meaning.partOfSpeech || t("meaningLabel")) + '</p>' +
         '<ul class="definition-list">';
       for (var l = 0; l < meaning.lines.length; l++) {
         html += '<li>' + esc(meaning.lines[l].text);
@@ -2959,9 +2950,9 @@
       }
       html += '</ul>';
     }
-    html += '<p class="definition-source">Definition from Wiktionary via the Free Dictionary API (CC BY-SA 3.0)';
+    html += '<p class="definition-source">' + t("definitionSource");
     if (entry.source) {
-      html += ' — <a href="' + esc(entry.source) + '" target="_blank" rel="noopener noreferrer">source</a>';
+      html += ' — <a href="' + esc(entry.source) + '" target="_blank" rel="noopener noreferrer">' + t("sourceLink") + '</a>';
     }
     return html + '.</p></div>';
   }
@@ -2971,7 +2962,7 @@
     var word = definitionWord(question);
     if (!slot || !word) { return; }
     slot.hidden = false;
-    slot.innerHTML = '<p class="definition-loading">Looking up “' + esc(word) + '”…</p>';
+    slot.innerHTML = '<p class="definition-loading">' + t("definitionLoading") + ' “' + esc(word) + '”…</p>';
     fetchDefinition(word).then(function (entry) {
       /* The view may have moved on while the request was in flight. */
       if (!isCurrent()) { return; }
@@ -2979,7 +2970,7 @@
       if (!live) { return; }
       live.innerHTML = entry
         ? definitionHtml(entry)
-        : '<p class="definition-note">No dictionary entry for “' + esc(word) + '” right now.</p>';
+        : '<p class="definition-note">' + t("noDefinition") + ' “' + esc(word) + '”.</p>';
     });
   }
 
@@ -3102,18 +3093,18 @@
   /* ================= Events ================= */
   function requestReset() {
     openConfirm(
-      "Reset everything?",
-      "This clears your age, mistakes, theme choice and certificate. You will start again at age 1.",
-      "Reset",
+      t("resetTitle"),
+      t("resetMessage", 1),
+      t("resetConfirm"),
       resetAll
     );
   }
 
   function requestStartOver() {
     openConfirm(
-      "Start over from age 1?",
-      "This removes your graduation certificate and all progress. This cannot be undone.",
-      "Start Over",
+      t("startOverTitle", 1),
+      t("startOverMessage"),
+      t("startOverConfirm"),
       resetAll
     );
   }
@@ -3127,7 +3118,6 @@
     view = "home";
     applyTheme();
     render();
-  bindNetworkWatch();
   }
 
   function handleAction(action, element) {
@@ -3218,6 +3208,7 @@
   loadDefCache();
   applyTheme();
   render();
+  bindNetworkWatch();
 })();
 </script>
 </body>
