@@ -1,5 +1,9 @@
 """Restore the Iconify/Fluent Emoji picture system.
 
+HISTORICAL TOOL (2026-12): this script performed the one-shot revert from
+the E2 inline-sprite experiment back to the Iconify runtime lookup. It has
+already been applied; keep it only as a record of that migration.
+
 Replaces the sprite-based inline picture code with the original runtime Iconify
 lookup and restores the net chip, footer attribution and boot call.
 

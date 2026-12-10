@@ -1,5 +1,9 @@
 """Cut the generated pictures into one sprite sheet.
 
+DEPRECATED (2026-12): the app reverted to Iconify Fluent Emoji runtime
+pictures, so this sprite pipeline no longer feeds anything in index.html.
+Kept for reference only; do not run against the shipped file.
+
 The pictures are made once, offline, and inlined into `index.html`, so the app
 never asks a picture service for anything. Each picture becomes one cell of a
 single sheet: the app shows a cell with a background position, which is one

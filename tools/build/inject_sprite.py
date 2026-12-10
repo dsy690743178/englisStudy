@@ -1,5 +1,9 @@
 """Rebuild the inline picture sprite inside index.html.
 
+DEPRECATED (2026-12): the sprite blocks were replaced by the Iconify
+runtime lookup (see restore_iconify.py). Running this against the current
+index.html would fail to find its markers. Kept for reference only.
+
 Reads the curated word list and the base64 sheet, then rewrites the sprite CSS
 window and the sprite JS block in place. Idempotent: running it twice only
 rewrites the same block with the same sheet bytes.
