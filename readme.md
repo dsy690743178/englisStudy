@@ -6,7 +6,7 @@ A single-file English learning game: start at age 1 with picture words, practise
 
 - 在线试玩 / Live demo: <https://dsy690743178.github.io/englisStudy/>
 - 单文件、零依赖、离线可用 / One file, no dependencies, works offline
-- 题库 3,091 题 / 3,091 questions · 215 项自动化测试 / 215 automated checks
+- 题库 3,091 题 / 3,091 questions · 221 项自动化测试 / 221 automated checks
 
 ## 技术架构 / Architecture
 
@@ -97,9 +97,9 @@ Emoji questions always offer four options. Spelling and translation questions ca
 
 ### 题库构建 / Building the bank
 
-**中文**：图片阶段为手写内容；拼写与翻译阶段各含 20 条手写底稿（`tools/build/curated/`），其余由离线流水线从公开语料生成，结果冻结回 `index.html` 的紧凑 DSL，构建幂等。
+**中文**：图片阶段为手写内容；拼写阶段每级含 20 条手写底稿，翻译阶段每级含 30 条人工审校锚点（`tools/build/curated/`）。句子生成器会过滤中文提示残缺、英文语法错误、习语误译、时间标记冲突和改变语义的接受变体，并检查全库答案碰撞；其余由离线流水线从公开语料生成，结果冻结回 `index.html` 的紧凑 DSL，构建幂等。只需重写句子题时使用 `build_bank.py --sentences-only --inject`，不会改动拼写题库。
 
-The picture stages are hand-written, and so are twenty entries of every spelling and translation stage. The rest is generated offline from public sources and frozen into the compact DSL inside `index.html`. The build is idempotent.
+The picture stages are hand-written. Every spelling stage has twenty curated anchors, and every translation stage has thirty audited ones (`tools/build/curated/`). The sentence builder rejects broken Chinese prompts, ungrammatical English, literal translations of idioms, conflicting time markers and meaning-changing alternatives, then checks answers and variants for bank-wide collisions. The rest is generated offline from public sources and frozen into the compact DSL inside `index.html`. The build is idempotent; `build_bank.py --sentences-only --inject` replaces only the sentence bank and leaves spelling untouched.
 
 ```
 python tools/build/fetch.py                 # 下载语料 / download sources
@@ -186,9 +186,9 @@ Open `index.html` in a modern browser. No server, install or build needed.
 
 ## 质量检查 / Quality checks
 
-**中文**：`tools/qa` 提供 215 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统、内置词典库、挑战结果错误分析与学习模式会话复习，包括错误分类、题型统计、差异高亮、文本转义、错题立即重现和掌握度统计。任何题库或判分改动后必须保持全绿。
+**中文**：`tools/qa` 提供 221 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统、内置词典库、挑战结果错误分析、学习模式会话复习与句子质量审查，包括错误分类、题型统计、差异高亮、文本转义、错题立即重现、掌握度统计、全库句子唯一性、人工锚点保留和已知低质量模式拦截。任何题库或判分改动后必须保持全绿。
 
-`tools/qa` runs 215 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences, the built-in dictionary library, Challenge result analysis and in-session Study review, including error classification, per-type statistics, answer diffs, escaping, immediate retries and mastery tracking, and must stay green after any bank or grading change.
+`tools/qa` runs 221 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences, the built-in dictionary library, Challenge result analysis, in-session Study review and sentence quality, including error classification, per-type statistics, answer diffs, escaping, immediate retries, mastery tracking, bank-wide sentence uniqueness, curated-anchor preservation and known-bad-pattern rejection, and must stay green after any bank or grading change.
 
 ```
 pip install -r tools/qa/requirements.txt

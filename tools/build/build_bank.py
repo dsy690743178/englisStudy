@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import difflib
 import pathlib
 import re
 import sys
@@ -39,10 +40,12 @@ CACHE = sources.CACHE
 SPELL_STAGES = [6, 7, 8, 9, 10, 11, 12]
 SENT_STAGES = [13, 14, 15, 16, 17, 18]
 SPELL_PER_STAGE = 280
-SENT_PER_STAGE = 120
+SENT_TOTAL_PER_STAGE = 140
 
 MAX_ACCEPTS = 2
 SENT_ACCEPTS = 3
+# Sentence-audit additions must not reshuffle the already stable spelling ladder.
+SPELL_SENTENCE_ANCHORS = 20
 
 SUBORDINATORS = {
     "if", "when", "while", "because", "although", "though", "unless", "since",
@@ -333,8 +336,11 @@ def complexity(text: str) -> int:
 
 
 def naturalness(text: str, frequency: Frequency) -> float:
-    """How ordinary the wording is: common words make a better fixed answer."""
-    words = [word.strip(",.!?;:'()").lower() for word in text.split()]
+    """How ordinary the wording is, ignoring grammar words that inflate it."""
+    words = re.findall(r"[a-z]+(?:'[a-z]+)?", text.lower())
+    content = [word for word in words
+               if word not in sources.FUNCTION_WORDS and word not in sources.GLUE_WORDS]
+    words = content or words
     if not words:
         return 0.0
     return sum(frequency.score(word) for word in words) / len(words)
@@ -353,13 +359,141 @@ def plain_sentence(text: str, frequency: Frequency) -> bool:
         if not stripped[0].isupper():
             continue
         if index > 0:
+            if stripped == "I":
+                continue
             return False
         if stripped != "I" and frequency.score(stripped) == 0:
             return False
     return True
 
 
-def build_sentences(frequency: Frequency, used_answers: set, used_prompts: set):
+FIGURATIVE_SENTENCE = re.compile(
+    r"\b(?:out of the question|in the red|king of the world|"
+    r"make a man (?:of|out of) you|have a care in the world|"
+    r"have a word with you|at a loss(?: for words)?|where there is a will|"
+    r"that was then and this is now|in this for the kids|get at the truth|"
+    r"baby of the family|only way to go|out of words|between you and me|"
+    r"you that are to blame|what you see is what you get)\b", re.I)
+BAD_VARIANT = re.compile(r"\bbest time in my life\b", re.I)
+UNNATURAL_SENTENCE = re.compile(
+    r"\b(?:want of money|for the asking|current of the times|change of air|"
+    r"odd one of|high building|in time for the bus|discuss about|"
+    r"kind of you go|you and me are|all of \w+ are not)\b", re.I)
+BROKEN_CHINESE = re.compile(
+    r"你您|是那间|表现我|上面包车|浪漫关系|𬮤|并不是不可以|喜欢上一个人|"
+    r"你没看见那个人|我们不在一个水平上|你是党员吗|你看到什么拿什么|"
+    r"东西是做什么用的|他要做什么|我喜欢在队伍里|花园在房子对面|"
+    r"我们三个一队|你相信他|你得走一阵子|你能让我看看吗|如果你是我|"
+    r"改变环境将对你|他是男的.*她是女的|当记者的女人|有一个增长|"
+    r"我觉得我没钱了|你跟我一样大|你得等一等看|帮你离开这里|"
+    r"我要再做一次|他要去车站|我不知道该怎么办|那是幢高楼|"
+    r"你到底要对它怎么样|她赶上了巴士|这里不是学校|这不是猫|"
+    r"特地来帮我|谈谈价钱|与时俱进|汤姆")
+SUBJECTLESS_CHINESE = re.compile(
+    r"^(?:去|来|看|听|说|做|吃|喝|买|卖|学|写|读|玩|睡|起床|休息|工作|"
+    r"学习|等待|寻找|使用|需要|想要|喜欢|热爱|知道|认为|觉得|希望|相信|"
+    r"记得|忘记|帮助|告诉|询问|回答|给予|携带|放置|打开|关闭|乘坐|站在|"
+    r"走路|跑步|驾驶|保护|改善|提高|发展|保持|坚持|练习)")
+CHINESE_SENTENCE_MARKER = re.compile(
+    r"很|太|更|最|重要|需要|必须|应该|可以|能够|可能|一定|真|好|不|应|"
+    r"可|能|会|是|的|了|着|过|把|被|请|别|务必|记得|希望|建议|认为|"
+    r"觉得|知道|相信|发现|证明|说明|意味着|虽然|尽管|如果|因为|所以")
+
+
+def chinese_prompt_ok(zh: str) -> bool:
+    if re.search(r"[A-Za-z0-9]", zh) or BROKEN_CHINESE.search(zh):
+        return False
+    return not (SUBJECTLESS_CHINESE.search(zh) and
+                not CHINESE_SENTENCE_MARKER.search(zh))
+
+
+def variants_agree(answer: str, variant: str, wordnet=None) -> bool:
+    """Reject crowd-sourced links that change the sentence type or meaning."""
+    if answer.rstrip().endswith("?") != variant.rstrip().endswith("?"):
+        return False
+    if bool(FIGURATIVE_SENTENCE.search(answer)) != bool(FIGURATIVE_SENTENCE.search(variant)):
+        return False
+    left_words = normalize_answer(answer).split()
+    right_words = normalize_answer(variant).split()
+    pronouns = {"i", "you", "he", "she", "we", "they"}
+    if (left_words and right_words and left_words[0] in pronouns
+            and right_words[0] in pronouns and left_words[0] != right_words[0]):
+        return False
+    left = set(content_words(normalize_answer(answer)))
+    right = set(content_words(normalize_answer(variant)))
+    if left & right:
+        return True
+    if wordnet is not None:
+        for one in left:
+            for two in right:
+                if one != two and wordnet.same_sense(one, two):
+                    return True
+    return difflib.SequenceMatcher(
+        None, normalize_answer(answer), normalize_answer(variant)).ratio() >= 0.78
+
+
+def sentence_quality_issues(zh: str, answer: str, accepts=(), wordnet=None,
+                            check_variants=True):
+    issues = []
+    if not chinese_prompt_ok(zh):
+        issues.append("subjectless or non-Chinese prompt")
+    for text in [answer] + list(accepts):
+        if (FIGURATIVE_SENTENCE.search(text) or BAD_VARIANT.search(text)
+                or UNNATURAL_SENTENCE.search(text)):
+            issues.append("figurative or malformed wording: %s" % text)
+    if "正在" in zh and not re.search(
+            r"\b(?:am|is|are|was|were)\s+[\w-]+ing\b|"
+            r"\b\w+'(?:s|re|m)\s+[\w-]+ing\b", answer, re.I):
+        issues.append("progressive Chinese prompt without progressive English")
+    if "昨天" in zh and re.search(r"\b(?:has|have)\b", answer, re.I):
+        issues.append("past Chinese prompt with present perfect English")
+    if "每天" in zh and re.search(r"\b(?:was|were|yesterday)\b", answer, re.I):
+        issues.append("habitual Chinese prompt with past English")
+    if "都" in zh and re.search(r"\bnot all of\b", answer, re.I):
+        issues.append("total negation translated as partial negation")
+    if check_variants:
+        for variant in accepts:
+            if not variants_agree(answer, variant, wordnet):
+                issues.append("variant changes the meaning: %s" % variant)
+    return issues
+
+
+def audit_sentence_bank(stages, wordnet=None, trusted_prompts=None):
+    trusted = trusted_prompts or set()
+    prompts = {}
+    answers = {}
+    issues = []
+    for stage, entries in stages.items():
+        for index, (zh, answer, accepts) in enumerate(entries, 1):
+            location = "age %s item %s" % (stage, index)
+            if zh in prompts:
+                issues.append("%s repeats prompt from %s" % (location, prompts[zh]))
+            prompts[zh] = location
+            key = normalize_answer(answer)
+            if key in answers:
+                issues.append("%s repeats answer from %s" % (location, answers[key]))
+            answers[key] = location
+            for issue in sentence_quality_issues(
+                    zh, answer, accepts, wordnet, check_variants=zh not in trusted):
+                issues.append("%s: %s" % (location, issue))
+    variants = {}
+    for stage, entries in stages.items():
+        for index, (_zh, answer, accepts) in enumerate(entries, 1):
+            location = "age %s item %s" % (stage, index)
+            for variant in accepts:
+                key = normalize_answer(variant)
+                if key in answers and answers[key] != location:
+                    issues.append("%s accepts another question's answer: %s" % (
+                        location, variant))
+                if key in variants and variants[key] != location:
+                    issues.append("%s repeats variant from %s" % (
+                        location, variants[key]))
+                variants[key] = location
+    return issues
+
+
+def build_sentences(frequency: Frequency, used_answers: set, used_prompts: set,
+                    generated_counts, wordnet):
     """Return {stage: [(zh, answer, accepts)]} for the translation stages."""
     english = dict(sources.tatoeba_sentences(
         CACHE / "eng_sentences.tsv.bz2", sources.english_sentence_ok))
@@ -385,28 +519,37 @@ def build_sentences(frequency: Frequency, used_answers: set, used_prompts: set):
         groups[prompt].append(english[left])
 
     candidates = []
-    seen_answers = set()
+    reserved = set(used_answers)
     for zh, translations in groups.items():
-        if zh in used_prompts:
+        if zh in used_prompts or not chinese_prompt_ok(zh):
             continue
         unique = []
         for text in translations:
             if text not in unique:
                 unique.append(text)
-        if not unique:
+        usable = [text for text in unique
+                  if plain_sentence(text, frequency)
+                  and not sentence_quality_issues(zh, text, wordnet=wordnet)]
+        if not usable:
             continue
-        ranked = sorted(unique, key=lambda text: (-naturalness(text, frequency), text))
+        ranked = sorted(usable, key=lambda text: (-naturalness(text, frequency), text))
         answer = ranked[0]
-        if not plain_sentence(answer, frequency):
-            continue
         key = normalize_answer(answer)
-        if not key or key in used_answers or key in seen_answers:
+        if not key or key in reserved:
             continue
-        accepts = [text for text in ranked[1:]
-                   if normalize_answer(text) != key and normalize_answer(text) not in used_answers
-                   and plain_sentence(text, frequency)]
-        seen_answers.add(key)
-        candidates.append((complexity(answer), zh, answer, accepts[:SENT_ACCEPTS]))
+        accepts = []
+        taken = {key}
+        for text in ranked[1:]:
+            variant_key = normalize_answer(text)
+            if (variant_key in taken or variant_key in reserved
+                    or not variants_agree(answer, text, wordnet)):
+                continue
+            taken.add(variant_key)
+            accepts.append(text)
+            if len(accepts) >= SENT_ACCEPTS:
+                break
+        reserved.update(taken)
+        candidates.append((complexity(answer), zh, answer, accepts))
 
     # Every stage takes its own slice of the difficulty range, so the paper
     # gets harder from one stage to the next instead of only inside a stage.
@@ -416,7 +559,7 @@ def build_sentences(frequency: Frequency, used_answers: set, used_prompts: set):
     for index, stage in enumerate(SENT_STAGES):
         chunk = candidates[index * band:(index + 1) * band]
         chunk.sort(key=lambda item: (-naturalness(item[2], frequency), item[1]))
-        chunk = chunk[:SENT_PER_STAGE]
+        chunk = chunk[:generated_counts[stage]]
         stages[stage] = [(zh, answer, accepts) for _, zh, answer, accepts in chunk]
         for _, _, answer, _ in chunk:
             used_answers.add(normalize_answer(answer))
@@ -476,8 +619,11 @@ def render_block(name: str, stages: "dict[int, list]") -> str:
     return "\n".join(lines) + "\n"
 
 
-def inject(html: str, spell: "dict[int, list]", sentences: "dict[int, list]") -> str:
-    for name, stages in (("SPELL_DSL", spell), ("SENTENCE_DSL", sentences)):
+def inject(html: str, spell: "dict[int, list] | None", sentences: "dict[int, list]") -> str:
+    targets = [("SENTENCE_DSL", sentences)]
+    if spell is not None:
+        targets.insert(0, ("SPELL_DSL", spell))
+    for name, stages in targets:
         pattern = re.compile(r"  var %s = \{.*?\n  \};\n" % name, re.S)
         if not pattern.search(html):
             raise SystemExit("could not find %s in index.html" % name)
@@ -489,6 +635,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", action="store_true", help="print what would change")
     parser.add_argument("--inject", action="store_true", help="write the new bank into index.html")
+    parser.add_argument("--sentences-only", action="store_true",
+                        help="leave SPELL_DSL untouched when injecting")
     parser.add_argument("--sample", type=int, default=0, help="print N entries per stage")
     args = parser.parse_args()
     if not args.report and not args.inject:
@@ -497,11 +645,20 @@ def main() -> int:
     html = INDEX.read_text(encoding="utf-8")
     curated_spell = read_curated("spell")
     curated_sentences = read_curated("sentences")
+    trusted_sentence_prompts = {
+        zh for entries in curated_sentences.values() for zh, _answer, _accepts in entries
+    }
 
     used_answers = set()
     used_prompts = set()
-    for entries in list(curated_spell.values()) + list(curated_sentences.values()):
+    for entries in curated_spell.values():
         for zh, answer, accepts in entries:
+            used_answers.add(normalize_answer(answer))
+            used_prompts.add(zh)
+            for variant in accepts:
+                used_answers.add(normalize_answer(variant))
+    for stage in SENT_STAGES:
+        for zh, answer, accepts in curated_sentences.get(stage, [])[:SPELL_SENTENCE_ANCHORS]:
             used_answers.add(normalize_answer(answer))
             used_prompts.add(zh)
             for variant in accepts:
@@ -511,6 +668,17 @@ def main() -> int:
     print("frequency source: %s" % ("wordfreq" if frequency.zipf else "tatoeba corpus"))
     wordnet = sources.WordNet()
     print("wordnet lemmas: %s" % (sum(len(part) for part in wordnet.parts.values()) or "not available"))
+
+    generated_counts = {
+        stage: SENT_TOTAL_PER_STAGE - len(curated_sentences.get(stage, []))
+        for stage in SENT_STAGES
+    }
+    if any(count < 0 for count in generated_counts.values()):
+        raise SystemExit("a curated sentence stage exceeds %s entries" % SENT_TOTAL_PER_STAGE)
+    curated_issues = audit_sentence_bank(
+        curated_sentences, wordnet, trusted_sentence_prompts)
+    if curated_issues:
+        raise SystemExit("curated sentence audit failed:\n" + "\n".join(curated_issues))
 
     spell, pool_size, per_stage = build_spelling(frequency, wordnet, used_answers, used_prompts)
     print("spelling pool: %s entries, %s per stage" % (pool_size, per_stage))
@@ -529,12 +697,31 @@ def main() -> int:
         bands.append("%d:HSK%d-%d" % (stage, band[0], band[1]))
     print("spelling HSK bands: %s" % ", ".join(bands))
 
-    sentences = build_sentences(frequency, used_answers, used_prompts)
+    for entries in curated_sentences.values():
+        for zh, answer, accepts in entries:
+            used_answers.add(normalize_answer(answer))
+            used_prompts.add(zh)
+            for variant in accepts:
+                used_answers.add(normalize_answer(variant))
+
+    sentences = build_sentences(
+        frequency, used_answers, used_prompts, generated_counts, wordnet)
 
     for stage in SPELL_STAGES:
         spell[stage] = curated_spell.get(stage, []) + spell[stage]
     for stage in SENT_STAGES:
         sentences[stage] = curated_sentences.get(stage, []) + sentences[stage]
+        if len(sentences[stage]) != SENT_TOTAL_PER_STAGE:
+            raise SystemExit("sentence stage %d has %s entries, expected %s" % (
+                stage, len(sentences[stage]), SENT_TOTAL_PER_STAGE))
+
+    sentence_issues = audit_sentence_bank(
+        sentences, wordnet, trusted_sentence_prompts)
+    if sentence_issues:
+        raise SystemExit("sentence audit failed:\n" + "\n".join(sentence_issues[:30]))
+    variant_count = sum(len(entry[2]) for entries in sentences.values() for entry in entries)
+    print("sentence audit: %s entries, %s accepted variants, 0 issues" % (
+        sum(len(entries) for entries in sentences.values()), variant_count))
 
     spell = attach_examples(spell, frequency)
 
@@ -550,7 +737,7 @@ def main() -> int:
                     print("    %s -> %s%s" % (zh, answer, (" ~ " + " ~ ".join(accepts)) if accepts else ""))
 
     if args.inject:
-        updated = inject(html, spell, sentences)
+        updated = inject(html, None if args.sentences_only else spell, sentences)
         INDEX.write_text(updated, encoding="utf-8")
         print("index.html updated (%d bytes)" % len(updated.encode("utf-8")))
     return 0

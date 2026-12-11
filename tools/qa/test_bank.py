@@ -6,6 +6,14 @@ correct, a picture question that lost one of its four options.
 """
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+
+BUILD_BANK_PATH = Path(__file__).resolve().parents[1] / "build" / "build_bank.py"
+SPEC = importlib.util.spec_from_file_location("els_build_bank", BUILD_BANK_PATH)
+build_bank = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(build_bank)
+
 EMOJI_AGES = range(1, 6)
 TEXT_AGES = range(6, 13)
 SENTENCE_AGES = range(13, 19)
@@ -192,3 +200,81 @@ def test_picture_words_are_unique_across_the_bank(app):
             assert entry["word"] not in seen, "%r appears at ages %s and %s" % (
                 entry["word"], seen.get(entry["word"]), age)
             seen[entry["word"]] = age
+
+
+def test_sentence_prompts_are_unique_across_levels(app):
+    seen = {}
+    for age in SENTENCE_AGES:
+        for entry in app.entries(age):
+            assert entry["zh"] not in seen, "%r appears at ages %s and %s" % (
+                entry["zh"], seen.get(entry["zh"]), age)
+            seen[entry["zh"]] = age
+
+
+def test_sentence_variants_do_not_collide_with_other_questions(app):
+    answer_owners = {}
+    variant_owners = {}
+    for age in SENTENCE_AGES:
+        for entry in app.entries(age):
+            owner = (age, entry["zh"])
+            answer_owners[app.normalize_one(entry["answer"])] = owner
+    for age in SENTENCE_AGES:
+        for entry in app.entries(age):
+            owner = (age, entry["zh"])
+            for variant in entry["accept"]:
+                key = app.normalize_one(variant)
+                assert answer_owners.get(key, owner) == owner, (
+                    "age %s: %r is already another question's answer" % (age, variant))
+                assert variant_owners.get(key, owner) == owner, (
+                    "age %s: %r is already accepted for another prompt" % (age, variant))
+                variant_owners[key] = owner
+
+
+def test_sentence_stages_keep_multiple_translations(app):
+    for age in SENTENCE_AGES:
+        entries = app.entries(age)
+        with_variants = sum(bool(entry["accept"]) for entry in entries)
+        assert with_variants >= 30, "age %s has only %s multi-translation questions" % (
+            age, with_variants)
+
+
+def test_curated_sentence_anchors_are_preserved(app):
+    curated = build_bank.read_curated("sentences")
+    assert {stage: len(entries) for stage, entries in curated.items()} == {
+        stage: 30 for stage in SENTENCE_AGES
+    }
+    for stage, entries in curated.items():
+        shipped = {entry["zh"]: entry for entry in app.entries(stage)}
+        for zh, answer, accepts in entries:
+            assert zh in shipped, "age %s lost curated prompt %r" % (stage, zh)
+            assert shipped[zh]["answer"] == answer, "age %s changed curated answer %r" % (
+                stage, zh)
+            assert set(accepts) <= set(shipped[zh]["accept"]), (
+                "age %s lost curated variants for %r" % (stage, zh))
+
+
+def test_sentence_quality_rules_reject_known_bad_patterns():
+    bad_cases = [
+        ("他们所有的人都没有出席", "All of them are not present.", []),
+        ("你看到什么拿什么", "What you see is what you get.", []),
+        ("你得等一等看", "You will have to wait and see.",
+         ["We'll have to wait and see."]),
+        ("我不知道该怎么办", "I have no idea of what to do.", []),
+        ("她赶上了巴士", "She was in time for the bus.", []),
+        ("我们要采取措施，以免同样问题再次发生",
+         "We should take measures to prevent the same problem from happening again.",
+         ["We should take action so that the same problem does not happen again"]),
+    ]
+    for zh, answer, accepts in bad_cases[:-1]:
+        assert build_bank.sentence_quality_issues(zh, answer, accepts), (
+            "bad sentence was not rejected: %s" % zh)
+    assert not build_bank.sentence_quality_issues(*bad_cases[-1])
+
+
+def test_sentence_variant_check_keeps_paraphrases_and_rejects_changes():
+    assert build_bank.variants_agree(
+        "I look forward to hearing from you.", "I am looking forward to hearing from you.")
+    assert not build_bank.variants_agree(
+        "You will have to wait and see.", "We'll have to wait and see.")
+    assert not build_bank.variants_agree(
+        "What you see is what you get.", "Take whatever you see.")
