@@ -82,6 +82,8 @@ const exportsBlock = [
   "    collectMistakeQuestions: collectMistakeQuestions,",
   "    collectReviewQuestions: collectReviewQuestions,",
   "    localDict: localDict,",
+  "    ensureLocalDict: ensureLocalDict,",
+  "    localDictReady: function () { return localDictReady; },",
   "    localDefinition: localDefinition,",
   "    definitionHtml: definitionHtml,",
   "    normalizeDictEntry: normalizeDictEntry,",
@@ -354,14 +356,21 @@ const commands = {
     return { ok: out };
   },
 
+  localDictReady: function () {
+    return { ok: app.localDictReady() };
+  },
+
   localDictSize: function () {
+    app.ensureLocalDict();
     return { ok: Object.keys(app.localDict).length };
   },
   localDictWords: function () {
+    app.ensureLocalDict();
     return { ok: Object.keys(app.localDict).sort() };
   },
 
   localKnown: function (args) {
+    app.ensureLocalDict();
     return { ok: Object.prototype.hasOwnProperty.call(app.localDict, args.word) };
   },
 

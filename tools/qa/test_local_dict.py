@@ -10,6 +10,9 @@ import re
 
 import pytest
 
+from els_harness import APP_PATH, App
+
+
 AGES = range(1, 19)
 
 KNOWN_TAGS = {"zk", "gk", "cet4", "cet6", "ky", "toefl", "ielts", "gre"}
@@ -35,6 +38,31 @@ def lookup_words(app):
             if word:
                 words.setdefault(word, question["type"])
     return words
+
+
+def test_the_library_is_lazy_but_first_lookup_is_offline():
+    handle = App()
+    try:
+        assert handle.local_dict_ready() is False
+        assert handle.local_entry("apple")["local"] is True
+        assert handle.local_dict_ready() is True
+    finally:
+        handle.close()
+
+
+def test_warming_waits_until_the_first_render():
+    source = APP_PATH.read_text(encoding="utf-8")
+    script = source.split("/* ================= Boot ================= */", 1)[0]
+    assert script.count("parseLocalDict(LOCAL_DICT_DSL);") == 1
+    ensure = script.split("function ensureLocalDict()", 1)[1].split("function scheduleLocalDict()", 1)[0]
+    assert "parseLocalDict(LOCAL_DICT_DSL);" in ensure
+    boot = source.split("/* ================= Boot ================= */", 1)[1]
+    assert boot.index("render();") < boot.index("requestAnimationFrame(finishBoot)")
+    assert "function finishBoot()" in boot
+    finish = boot.split("function finishBoot()", 1)[1].split("state = loadState();", 1)[0]
+    assert "scheduleLocalDict();" in finish
+    assert "requestIdleCallback(warm, { timeout: 2000 })" in script
+    assert "setTimeout(warm, 500)" in script
 
 
 def test_the_library_covers_every_word_the_app_would_look_up(app, lookup_words):

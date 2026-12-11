@@ -6,7 +6,7 @@ A single-file English learning game: start at age 1 with picture words, practise
 
 - 在线试玩 / Live demo: <https://dsy690743178.github.io/englisStudy/>
 - 单文件、零依赖、离线可用 / One file, no dependencies, works offline
-- 题库 3,091 题 / 3,091 questions · 249 项自动化测试 / 249 automated checks
+- 题库 3,091 题 / 3,091 questions · 251 项自动化测试 / 251 automated checks
 
 ## 技术架构 / Architecture
 
@@ -184,15 +184,15 @@ Everything lives in `index.html`: inline `<style>`, markup, and one inline `<scr
 
 Open `index.html` in a modern browser. No server, install or build needed.
 
-启动时会先显示双语加载遮罩，等待题库与内置词典解析完成后再淡出，避免看到半加载的界面。
+启动时会先显示双语加载遮罩，等待题库解析和首屏渲染完成后再淡出，避免看到半加载的界面。万级内置词典不阻塞首屏，而是在遮罩关闭后的浏览器空闲时间解析；若用户提前查词，会先同步完成解析，仍可离线使用。
 
-A bilingual loading overlay covers the first render while the bank and built-in dictionary initialize, then fades out so a partially loaded interface is never shown.
+A bilingual loading overlay covers the first render while the bank initializes, then fades out so a partially loaded interface is never shown. The 12,090-entry dictionary warms up after the overlay closes, during browser idle time; an early lookup initializes it synchronously and still works offline.
 
 ## 质量检查 / Quality checks
 
-**中文**：`tools/qa` 提供 249 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统、内置词典库、挑战结果错误分析、学习模式会话复习、句子质量审查、进度备份与恢复、证书分享文字、启动遮罩与重置入口，包括错误分类、题型统计、差异高亮、文本转义、错题立即重现、掌握度统计、全库句子唯一性、人工锚点保留、已知低质量模式拦截、备份往返、损坏文件拒绝和原型键安全。任何题库或判分改动后必须保持全绿。
+**中文**：`tools/qa` 提供 251 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统、内置词典库、挑战结果错误分析、学习模式会话复习、句子质量审查、进度备份与恢复、证书分享文字、启动遮罩与重置入口，包括错误分类、题型统计、差异高亮、文本转义、错题立即重现、掌握度统计、全库句子唯一性、人工锚点保留、已知低质量模式拦截、备份往返、损坏文件拒绝和原型键安全。任何题库或判分改动后必须保持全绿。
 
-`tools/qa` runs 249 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences, the built-in dictionary library, Challenge result analysis, in-session Study review, sentence quality, progress backup/restore, certificate text, the boot overlay and reset entry points, including error classification, per-type statistics, answer diffs, escaping, immediate retries, mastery tracking, bank-wide sentence uniqueness, curated-anchor preservation, known-bad-pattern rejection, backup round trips, malformed-file rejection and prototype-key safety, and must stay green after any bank or grading change.
+`tools/qa` runs 251 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences, the built-in dictionary library, Challenge result analysis, in-session Study review, sentence quality, progress backup/restore, certificate text, the boot overlay and reset entry points, including error classification, per-type statistics, answer diffs, escaping, immediate retries, mastery tracking, bank-wide sentence uniqueness, curated-anchor preservation, known-bad-pattern rejection, backup round trips, malformed-file rejection and prototype-key safety, and must stay green after any bank or grading change.
 
 ```
 pip install -r tools/qa/requirements.txt

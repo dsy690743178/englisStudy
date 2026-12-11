@@ -3101,11 +3101,10 @@
     buildEmojiOptions(wordDatabase[level], emojiBackup);
   }
 
-  /* The built-in library, parsed once: one object per word, keyed by the
-     lowercase word definitionWord() would query. Words without a usable
-     definition on either language simply stay out, so the online fallback
-     still answers them. */
+  /* The built-in library is parsed on first use or after the first paint.
+     One object per word, keyed by the lowercase word definitionWord() queries. */
   var localDict = {};
+  var localDictReady = false;
   var DICT_TAGS = { zk: "tagZk", gk: "tagGk", cet4: "tagCet4", cet6: "tagCet6",
     ky: "tagKy", toefl: "tagToefl", ielts: "tagIelts", gre: "tagGre" };
 
@@ -3134,12 +3133,26 @@
     }
   }
 
-  parseLocalDict(LOCAL_DICT_DSL);
+  function ensureLocalDict() {
+    if (localDictReady) { return; }
+    parseLocalDict(LOCAL_DICT_DSL);
+    localDictReady = true;
+  }
+
+  function scheduleLocalDict() {
+    var warm = function () { ensureLocalDict(); };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(warm, { timeout: 2000 });
+    } else {
+      setTimeout(warm, 500);
+    }
+  }
 
   /* The library entry in the same shape normalizeDictEntry() produces, so the
      card renders identically whichever path answered. The Chinese gloss comes
      first for a Chinese-speaking learner, the English sense below it. */
   function localDefinition(word) {
+    ensureLocalDict();
     if (!Object.prototype.hasOwnProperty.call(localDict, word)) { return null; }
     var raw = localDict[word];
     if (!raw) { return null; }
@@ -3910,6 +3923,7 @@
 
   function nearWordKind(left, right) {
     if (!left || !right || left === right) { return ""; }
+    ensureLocalDict();
     var distance = editDistance(left, right);
     if (distance > 2) { return ""; }
     var sameEnds = left.charAt(0) === right.charAt(0) &&
@@ -4770,6 +4784,7 @@
     }
     var heading = document.getElementById("cardTitle") || document.getElementById("certTitle");
     if (heading && document.activeElement === document.body) { heading.focus(); }
+    scheduleLocalDict();
   }
 
   state = loadState();
