@@ -1,6 +1,6 @@
 # dict-proxy · 可选词典缓存代理
 
-> **已部署并接入前端。** 内置释义库仍覆盖题库全部 903 个可查词；这个 Worker 只服务库外词，走自定义域名 `https://dict.englisstudy.us.ci/`，国内直连可用。
+> **已部署并接入前端。** 内置释义库覆盖题库 903 个可查词加 2,323 个高频词；这个 Worker 只服务库外词，走自定义域名 `https://dict.englisstudy.us.ci/`，国内直连可用。
 
 Deployed and wired into the app. The built-in library still answers every bank word offline; this worker only serves words the library does not know, through the custom domain `https://dict.englisstudy.us.ci/`, reachable from mainland China.
 
@@ -45,7 +45,7 @@ wrangler deploy
 
 1. 把自己的域名托管到 Cloudflare（NS 切换）；
 2. 在 Cloudflare 控制台给该 Worker 添加 Custom Domain；
-3. 自定义域名未生效之前，境内请求会失败——前端静默降级为无释义卡，**内置库覆盖的 903 个题库词完全不受影响**。
+3. 自定义域名未生效之前，境内请求会失败——前端静默降级为无释义卡，**内置库覆盖的 3,226 个词完全不受影响**。
 
 换句话说：在境内场景下，这个 Worker 永远只是锦上添花；真正的国内通道是构建期内联的内置释义库。
 
@@ -58,6 +58,8 @@ var DEF_API = "https://dict.englisstudy.us.ci/";
 ```
 
 注意结尾是**根路径**：前端拼请求的方式是 `DEF_API + encodeURIComponent(word)`，而 Worker 把整个路径当作单词，所以不要保留 `/api/v2/entries/en/` 这段路径。缓存与限流行为由 Worker 负责，前端代码零改动。
+
+独立查词页 `lookup.html` 指向同一个根路径（常量名 `API`，超时 3 秒）。两个页面都是先查内置库，未收录的词才请求本 Worker。
 
 ## 免费额度（以官方为准）
 

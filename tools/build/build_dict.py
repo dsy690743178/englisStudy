@@ -1,14 +1,18 @@
 """Build the built-in definition library from ECDICT.
 
     python tools/build/build_dict.py --report    # preview what would change
-    python tools/build/build_dict.py --inject    # rewrite LOCAL_DICT_DSL in index.html
+    python tools/build/build_dict.py --inject    # rewrite LOCAL_DICT_DSL in index.html and lookup.html
 
-The app shows a definition card after a correct Study answer. The online path
-(https://api.dictionaryapi.dev) is unstable from mainland China, so the words a
-learner can actually look up - emoji words and single-word spelling answers -
-are pre-extracted from ECDICT at build time and frozen into the app. A lookup
-hits the built-in library first and costs no request; the online path stays
-behind it as a fallback for words the library does not know.
+The app shows a definition card after a correct Study answer and offers a free
+word lookup. The online path (https://api.dictionaryapi.dev) is unstable from
+mainland China and its coverage has holes - a lookup of `look` comes back 404 -
+so the words a learner is most likely to ask for are pre-extracted from ECDICT
+at build time and frozen into the app: every word the bank can look up (emoji
+words and single-word spelling answers) plus the most frequent English words. A
+lookup hits the built-in library first and costs no request; the online path
+stays behind it as a fallback for words the library does not know. The same
+block is written into both pages that look words up - index.html and
+lookup.html - so the two can never disagree.
 
 ECDICT (https://github.com/skywind3000/ECDICT, MIT) is fetched with
     python tools/build/fetch.py --with-ecdict
@@ -36,12 +40,21 @@ for _stream in (sys.stdout, sys.stderr):
 BUILD = pathlib.Path(__file__).resolve().parent
 CACHE = BUILD / "cache"
 INDEX = BUILD.parent.parent / "index.html"
+LOOKUP = BUILD.parent.parent / "lookup.html"
 
 # Display priority for the ECDICT exam tags; only the first few are kept.
 TAG_ORDER = ["zk", "gk", "cet4", "cet6", "ky", "toefl", "ielts", "gre"]
 TAG_MAX = 4
 EN_MAX = 160
 ZH_MAX = 64
+
+# The most frequent English words are frozen in as well, so the lookup dialog
+# answers a common word offline instead of leaning on an upstream that has
+# holes. The count is the number of extra words; the file grows about 0.1 KB
+# per word.
+HIGH_FREQ_COUNT = 3000
+
+WORD_RE = re.compile(r"[a-z'-]+")
 
 LOCAL_BLOCK = re.compile(r'  var LOCAL_DICT_DSL = ".*?";\n', re.S)
 
@@ -79,19 +92,47 @@ def parse_lookup_words(html: str) -> "dict[str, str]":
     return {word: kind for word, kind in words.items() if re.fullmatch(r"[a-z'-]+", word)}
 
 
-def load_ecdict_rows(words: "dict[str, str]") -> "dict[str, dict]":
-    """Scan the ECDICT csv once and keep only the rows the library needs."""
+def best_rank(row: dict) -> int:
+    """ECDICT carries two frequency orders (frq, bnc); the better rank wins."""
+    best = 0
+    for key in ("frq", "bnc"):
+        try:
+            value = int(str(row.get(key) or "0").strip() or 0)
+        except ValueError:
+            value = 0
+        if value > 0 and (best == 0 or value < best):
+            best = value
+    return best
+
+
+def load_ecdict_rows(words: "dict[str, str]",
+                     high_freq_count: int) -> "tuple[dict[str, dict], list[str]]":
+    """Scan the ECDICT csv once: the bank's rows plus the most frequent words.
+
+    A frequent word is kept only while its rank is inside the wanted window, so
+    the scan never holds more than a few thousand rows in memory.
+    """
     source = CACHE / "ecdict.csv"
     if not source.is_file():
         raise SystemExit("cache/ecdict.csv is missing - run: python tools/build/fetch.py --with-ecdict")
     wanted = set(words)
     rows: "dict[str, dict]" = {}
+    ranks: "dict[str, int]" = {}
     with source.open("r", encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
             word = (row.get("word") or "").strip().lower()
+            if not WORD_RE.fullmatch(word):
+                continue
             if word in wanted and word not in rows:
                 rows[word] = row
-    return rows
+            rank = best_rank(row)
+            if 0 < rank <= high_freq_count:
+                if word not in ranks or rank < ranks[word]:
+                    ranks[word] = rank
+                if word not in rows:
+                    rows[word] = row
+    ordered = sorted(ranks.items(), key=lambda item: (item[1], item[0]))
+    return rows, [word for word, _rank in ordered[:high_freq_count]]
 
 
 def clean_field(text: str, limit: int) -> str:
@@ -169,21 +210,30 @@ def main() -> int:
 
     html = INDEX.read_text(encoding="utf-8")
     words = parse_lookup_words(html)
-    print("lookup words: %d (emoji %d, spell %d)" % (
+    print("bank lookup words: %d (emoji %d, spell %d)" % (
         len(words), sum(1 for k in words.values() if k == "emoji"),
         sum(1 for k in words.values() if k == "spell")))
 
-    rows = load_ecdict_rows(words)
-    entries = build_entries(words, rows)
+    rows, high_freq = load_ecdict_rows(words, HIGH_FREQ_COUNT)
+    print("frequent words: %d (%d new)" % (
+        len(high_freq), sum(1 for word in high_freq if word not in words)))
+
+    library = dict(words)
+    for word in high_freq:
+        library.setdefault(word, "frequent")
+
+    entries = build_entries(library, rows)
     covered = len(entries)
     print("library entries: %d / %d (%.0f%% coverage)" % (
-        covered, len(words), covered * 100.0 / len(words)))
+        covered, len(library), covered * 100.0 / len(library)))
     covered_words = {entry.split("|", 1)[0] for entry in entries}
-    not_covered = sorted(set(words) - covered_words)
+    not_covered = sorted(set(library) - covered_words)
     if not_covered:
         print("no ECDICT row for %d words: %s%s" % (
             len(not_covered), ", ".join(not_covered[:20]),
             " ..." if len(not_covered) > 20 else ""))
+    for probe in ("look", "the", "serendipity"):
+        print("  probe %-12s %s" % (probe, "in library" if probe in covered_words else "NOT in library"))
 
     payload = render_block(entries)
     print("library size: %.1f KB raw" % (len(payload) / 1024))
@@ -193,6 +243,9 @@ def main() -> int:
     if args.inject:
         INDEX.write_text(inject(html, entries), encoding="utf-8")
         print("index.html updated")
+        lookup_html = LOOKUP.read_text(encoding="utf-8")
+        LOOKUP.write_text(inject(lookup_html, entries), encoding="utf-8")
+        print("lookup.html updated")
     return 0
 
 
