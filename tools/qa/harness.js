@@ -80,6 +80,8 @@ const exportsBlock = [
   "    collectReviewQuestions: collectReviewQuestions,",
   "    localDict: localDict,",
   "    localDefinition: localDefinition,",
+  "    definitionHtml: definitionHtml,",
+  "    normalizeDictEntry: normalizeDictEntry,",
   "    fetchDefinition: fetchDefinition,",
   "    definitionWord: definitionWord,",
   "    setState: function (next) { state = next; },",
@@ -331,6 +333,14 @@ const commands = {
     return { ok: app.localDefinition(args.word) };
   },
 
+  definitionHtml: function (args) {
+    return { ok: app.definitionHtml(args.entry, !!args.hideExample) };
+  },
+
+  normalizeDictEntry: function (args) {
+    return { ok: app.normalizeDictEntry(args.data) };
+  },
+
   /* One definition lookup, as the app runs it: the built-in library first,
      then the cache, then a network call that never happens in the sandbox.
      Resolves to the entry or null, so a local hit is provably request-free. */
@@ -344,7 +354,9 @@ const commands = {
         lines: entry.meanings.length
           ? entry.meanings[0].lines.map(function (line) { return line.text; })
           : [],
-        tags: entry.tags || []
+        tags: entry.tags || [],
+        collocations: entry.collocations || [],
+        example: entry.example || null
       } : null };
     });
   },

@@ -1,0 +1,181 @@
+apple|apple pie~apple juice
+baby|new baby~baby sister
+bag|school bag~bag of rice
+ball|play ball~ball game
+banana|a bunch of bananas
+bed|go to bed~in bed
+bike|ride a bike~bike lane
+bird|a little bird~birds fly
+book|read a book~book store
+bottle|a bottle of water~bottle opener
+box|a box of~in a box
+boy|a little boy~boys and girls
+bread|a piece of bread~bread and butter
+brother|older brother~younger brother
+bus|by bus~bus stop
+cake|a piece of cake~birthday cake
+candy|a piece of candy~candy store
+car|by car~car accident
+cat|a pet cat~cat food
+chair|sit on a chair~wooden chair
+child|young child~children play
+city|big city~city center
+class|in class~after class
+clock|alarm clock~clock tower
+coat|winter coat~coat pocket
+coffee|a cup of coffee~coffee shop
+cold|catch a cold~cold weather
+color|favorite color~color picture
+computer|use a computer~computer game
+cook|cook dinner~cook a meal
+cup|a cup of tea~cup of water
+dad|my dad~dad and mom
+dance|dance music~dance together
+dinner|have dinner~cook dinner
+doctor|see a doctor~doctor's office
+dog|a pet dog~dog food
+door|open the door~front door
+drink|drink water~cold drink
+duck|a little duck~ducks swim
+ear|ear pain~listen with your ears
+egg|an egg~boiled egg
+eye|eye pain~close your eyes
+face|wash your face~face to face
+family|my family~family member
+father|my father~father and mother
+fish|a fish~fish and chips
+flower|a beautiful flower~flowers grow
+food|healthy food~food and drink
+foot|on foot~foot pain
+friend|good friend~make a friend
+fruit|fresh fruit~fruit shop
+game|play a game~ball game
+girl|a little girl~girls and boys
+glass|a glass of water~glass of milk
+go|go home~go to school
+hair|brush your hair~long hair
+hand|wash your hands~hand in hand
+happy|happy birthday~happy family
+hat|wear a hat~wool hat
+head|head pain~from head to foot
+home|at home~go home
+horse|ride a horse~horse race
+hospital|go to hospital~in hospital
+hot|hot water~hot weather
+house|a big house~house key
+ice|ice cream~ice water
+job|a good job~look for a job
+juice|a glass of juice~orange juice
+key|a key~key ring
+kid|a kid~kids play
+king|the king~king and queen
+kitchen|in the kitchen~kitchen knife
+know|know the answer~know a lot
+lake|a beautiful lake~by the lake
+lamp|table lamp~turn on the lamp
+learn|learn English~learn a lot
+leg|leg pain~broken leg
+letter|write a letter~letter from a friend
+library|in the library~library book
+light|turn on the light~traffic light
+love|love music~love your family
+lunch|have lunch~lunch time
+man|a young man~men and women
+milk|a glass of milk~drink milk
+mind|keep in mind~never mind
+minute|a few minutes~minute by minute
+mom|my mom~mom and dad
+money|make money~save money
+month|a month~last month
+moon|the moon~moon light
+morning|in the morning~morning news
+mother|my mother~mother and father
+mouth|open your mouth~mouth pain
+movie|watch a movie~movie star
+music|listen to music~music teacher
+name|your name~full name
+night|at night~night sky
+nose|nose pain~runny nose
+note|take a note~a note of thanks
+office|in the office~office worker
+page|next page~page number
+paper|a piece of paper~paper bag
+parent|my parents~parent meeting
+park|in the park~park bench
+party|birthday party~party time
+pen|a pen~pen and pencil
+pencil|a pencil~pencil case
+people|many people~young people
+phone|mobile phone~phone call
+picture|take a picture~picture book
+place|a nice place~parking place
+plane|by plane~plane ticket
+play|play games~play music
+rain|heavy rain~rain or shine
+read|read a book~read aloud
+red|red apple~red color
+rice|a bowl of rice~rice and noodles
+river|a long river~by the river
+road|cross the road~on the road
+room|in the room~living room
+run|run fast~run a race
+school|go to school~school bus
+sea|by the sea~sea water
+season|four seasons~rainy season
+shirt|a T-shirt~white shirt
+shoe|a pair of shoes~shoe shop
+shop|go shopping~shoe shop
+sister|older sister~younger sister
+sleep|go to sleep~sleep well
+smile|big smile~smile at someone
+snow|heavy snow~snow white
+song|sing a song~favorite song
+sound|a loud sound~sound of music
+soup|a bowl of soup~chicken soup
+speak|speak English~speak loudly
+spoon|a spoon~spoon and fork
+sport|play sports~sport news
+star|a bright star~star light
+store|in the store~store owner
+story|tell a story~story book
+street|on the street~street light
+student|a student~student card
+sugar|a spoonful of sugar~sugar and salt
+sun|in the sun~sun light
+sunny|sunny day~sunny weather
+table|at the table~table tennis
+tea|a cup of tea~tea shop
+teacher|my teacher~teacher's desk
+team|on the team~team work
+test|a math test~test result
+time|a long time~on time
+today|today's news~see you today
+tooth|brush your teeth~tooth pain
+town|small town~town center
+train|by train~train station
+tree|a tall tree~tree house
+trip|a school trip~trip home
+vegetable|fresh vegetables~vegetable soup
+useful|be useful~useful information
+wait|wait for~wait a minute
+walk|walk home~walk to school
+wall|on the wall~wall clock
+want|want to know~want a book
+warm|warm water~warm clothes
+wash|wash your hands~wash the dishes
+watch|watch TV~watch a movie
+water|a glass of water~drink water
+way|on the way~a long way
+week|a week~last week
+wind|strong wind~wind blows
+window|open the window~window seat
+winter|in winter~winter clothes
+woman|a young woman~women and men
+word|a new word~word by word
+work|go to work~work hard
+world|around the world~world news
+write|write a letter~write a story
+year|a year~last year
+yesterday|yesterday morning~see you yesterday
+young|young child~young people
+zoo|at the zoo~zoo animal

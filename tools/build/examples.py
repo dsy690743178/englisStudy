@@ -136,7 +136,7 @@ class Examples:
         for sentence_id, text in self.buckets.get(seed, ()):
             if text in self.used:
                 continue
-            if phrase not in text.lower():
+            if not re.search(r"\b" + re.escape(phrase) + r"\b", text.lower()):
                 continue
             score = self._score(sentence_id, text, words)
             if best_score is None or score > best_score:
@@ -162,4 +162,6 @@ class Examples:
             score += 1.0
         if text.endswith("!"):
             score -= 0.2
+        if text.endswith("?"):
+            score -= 1.0
         return score

@@ -101,3 +101,57 @@ def test_an_unknown_word_still_resolves_silently(app):
     """Not in the library and no network available: null, never an error."""
     assert app.lookup("qqzzxxww") is None
     assert app.lookup("") is None
+
+
+def test_common_entries_have_simple_definitions_and_collocations(app):
+    for word in ("apple", "book", "water", "learn", "home"):
+        entry = app.local_entry(word)
+        assert entry is not None
+        assert entry["meanings"][0]["lines"][1]["lang"] == "en"
+        assert len(entry["meanings"][0]["lines"][1]["text"]) <= 110
+        assert entry["collocations"], "%s: no curated collocations" % word
+        assert all(word in phrase.lower() for phrase in entry["collocations"])
+
+
+def test_most_entries_have_an_example_and_many_have_chinese(app):
+    words = app.local_dict_words()
+    examples = [(word, app.local_entry(word)["example"]) for word in words
+                if (app.local_entry(word) or {}).get("example")]
+    assert len(examples) / len(words) >= 0.90
+    with_chinese = [(word, example) for word, example in examples
+                    if re.search(r"[\u4e00-\u9fff]", example["zh"])]
+    assert len(with_chinese) / len(examples) >= 0.30
+    for word, example in examples[:500]:
+        assert example["en"], "%s: empty English example" % word
+
+
+def test_definition_card_puts_chinese_first_and_marks_online_english(app):
+    local = app.local_entry("apple")
+    html = app.definition_html(local)
+    assert html.index("definition-gloss") < html.index("definition-en")
+    assert "definition-badge" not in html
+    assert "apple pie" in html.replace('<mark class="definition-mark">apple</mark>', "apple")
+    assert "definition-mark" in html
+    assert "definition-example-zh" in html
+    assert "definition-example-box" not in app.definition_html(local, hide_example=True)
+
+    online = app.normalize_dict_entry([{
+        "word": "onlineword",
+        "meanings": [{"partOfSpeech": "noun", "definitions": [
+            {"definition": "A plain English definition.", "example": "An onlineword appears."}
+        ]}]
+    }])
+    assert online is not None
+    html = app.definition_html(online)
+    assert "仅英文释义" in html
+    assert "A plain English definition." in html
+
+
+def test_definition_card_escapes_dictionary_text(app):
+    entry = app.local_entry("apple")
+    entry["collocations"] = ["<img src=x onerror=alert(1)>"]
+    entry["example"] = {"en": "<script>alert(1)</script>", "zh": "安全"}
+    html = app.definition_html(entry)
+    assert "<img src=x" not in html
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;img src=x onerror=alert(1)&gt;" in html

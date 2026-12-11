@@ -19,9 +19,10 @@ ECDICT (https://github.com/skywind3000/ECDICT, MIT) is fetched with
 into tools/build/cache/ecdict.csv. Nothing in tools/build/cache is committed.
 
 The output is one entry per covered word:
-    word|phonetic|pos|english definition|chinese translation|exam tags
-`~` never appears inside a field because the build strips it (and `;`, `|`)
-from the text, so the runtime parser can split safely.
+    word|phonetic|pos|simple english definition|chinese translation|exam tags|collocations|example|example translation
+Optional fields are omitted when unavailable. `~` never appears inside a field
+because the build strips it (and `;`, `|`) from the text, so the runtime parser
+can split safely. Collocations are human-curated; examples come from Tatoeba.
 """
 from __future__ import annotations
 
@@ -30,6 +31,8 @@ import csv
 import pathlib
 import re
 import sys
+
+import examples
 
 # The phonetics carry IPA characters that a Windows console cannot print in its
 # default code page; the build itself must never die on a print.
@@ -146,7 +149,8 @@ def clean_field(text: str, limit: int) -> str:
     # ECDICT writes the schwa with the Cyrillic homoglyph; show real IPA.
     text = text.replace("\u04d9", "\u0259")
     text = text.replace("|", "/").replace("~", "-").replace(";", ",").replace('"', "")
-    return text[:limit].strip()
+    text = re.sub(r"\\[rn]", " ", text)
+    return re.sub(r"\s+", " ", text)[:limit].strip()
 
 
 def first_sense(block: str, limit: int) -> str:
@@ -160,12 +164,73 @@ def first_sense(block: str, limit: int) -> str:
     return ""
 
 
+def simple_sense(text: str, pos: str) -> str:
+    """Keep the first dictionary sense readable without inventing a new meaning."""
+    text = re.sub(r"^(?:(?:n|v|vt|vi|a|adj|adv|ad|prep|conj|pron|det|num|int)\.\s*)+", "", text, flags=re.I)
+    text = re.sub(r"\((?:sb|sth|one's|oneself|sb's|sth's)(?:[^)]*)\)", "", text, flags=re.I)
+    text = re.split(r"\s+[—–]\s+|\s+-\s+", text, maxsplit=1)[0]
+    if pos.lower().startswith("v") and text.startswith("to "):
+        text = text[3:]
+    if len(text) > 110:
+        shortened = text[:110].rsplit(" ", 1)[0]
+        text = shortened if len(shortened) >= 70 else text[:110]
+    return clean_field(text, EN_MAX)
+
+
+def clean_gloss(text: str) -> str:
+    text = re.sub(r"^(?:(?:n|v|vt|vi|a|adj|adv|ad|prep|conj|pron|det|num|int)\.\s*)+", "", text, flags=re.I)
+    return clean_field(text, ZH_MAX)
+
+
+def load_collocations() -> "dict[str, list[str]]":
+    """Human-reviewed phrases; an absent word simply has no collocation row."""
+    path = BUILD / "curated" / "collocations.txt"
+    table: "dict[str, list[str]]" = {}
+    if not path.is_file():
+        return table
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        word, separator, phrases = line.partition("|")
+        word = word.strip().lower()
+        if not separator or not WORD_RE.fullmatch(word):
+            raise SystemExit("invalid collocation row: %s" % line)
+        cleaned = []
+        for phrase in phrases.split("~"):
+            phrase = clean_field(phrase, 48)
+            if phrase and phrase not in cleaned:
+                cleaned.append(phrase)
+        if cleaned:
+            table[word] = cleaned[:3]
+    return table
+
+
+def load_simple_definitions() -> "dict[str, str]":
+    path = BUILD / "curated" / "simple_definitions.txt"
+    table: "dict[str, str]" = {}
+    if not path.is_file():
+        return table
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        word, separator, definition = line.partition("|")
+        word = word.strip().lower()
+        if not separator or not WORD_RE.fullmatch(word) or not definition.strip():
+            raise SystemExit("invalid simple-definition row: %s" % line)
+        table[word] = clean_field(definition, EN_MAX)
+    return table
+
+
 def entry_pos(row: dict) -> str:
     """The pos column holds slash-separated tags like `n/v` - keep their order."""
     return clean_field(row.get("pos") or "", 24)
 
 
-def build_entries(words: "dict[str, str]", rows: "dict[str, dict]") -> "list[str]":
+def build_entries(words: "dict[str, str]", rows: "dict[str, dict]",
+                  collocations: "dict[str, list[str]]",
+                  simple_definitions: "dict[str, str]") -> "list[str]":
     entries = []
     missing = []
     for word in sorted(words):
@@ -173,9 +238,11 @@ def build_entries(words: "dict[str, str]", rows: "dict[str, dict]") -> "list[str
         if not row:
             missing.append(word)
             continue
-        definition = first_sense(row.get("definition"), EN_MAX)
-        translation = (TRANSLATION_OVERRIDES.get(word)
-                       or first_sense(row.get("translation"), ZH_MAX))
+        pos = entry_pos(row)
+        definition = simple_definitions.get(word) or simple_sense(
+            first_sense(row.get("definition"), EN_MAX), pos)
+        translation = clean_gloss(TRANSLATION_OVERRIDES.get(word)
+                                  or first_sense(row.get("translation"), ZH_MAX))
         if not definition and not translation:
             missing.append(word)
             continue
@@ -184,15 +251,33 @@ def build_entries(words: "dict[str, str]", rows: "dict[str, dict]") -> "list[str
         fields = [
             word,
             clean_field(row.get("phonetic"), 40),
-            entry_pos(row),
+            pos,
             definition,
             translation,
             " ".join(tags),
+            ",".join(collocations.get(word, [])),
         ]
         while len(fields) > 2 and not fields[-1]:
             fields.pop()
         entries.append("|".join(fields))
     return entries
+
+
+def attach_examples(entries: "list[str]", finder: examples.Examples) -> "list[str]":
+    """Append one short bilingual example when the corpus has a usable one."""
+    enriched = []
+    found = 0
+    for entry in entries:
+        fields = entry.split("|")
+        while len(fields) < 7:
+            fields.append("")
+        sentence, translation = finder.find(fields[0])
+        if sentence:
+            fields.extend([clean_field(sentence, 140), clean_field(translation, 140)])
+            found += 1
+        enriched.append("|".join(fields))
+    print("dictionary examples: %d / %d" % (found, len(entries)))
+    return enriched
 
 
 def render_block(entries: "list[str]") -> str:
@@ -228,11 +313,19 @@ def main() -> int:
     for word in high_freq:
         library.setdefault(word, "frequent")
 
-    entries = build_entries(library, rows)
+    collocations = load_collocations()
+    simple_definitions = load_simple_definitions()
+    entries = build_entries(library, rows, collocations, simple_definitions)
     covered = len(entries)
     print("library entries: %d / %d (%.0f%% coverage)" % (
         covered, len(library), covered * 100.0 / len(library)))
     covered_words = {entry.split("|", 1)[0] for entry in entries}
+    print("curated collocations: %d / %d" % (
+        sum(1 for word in collocations if word in covered_words), len(collocations)))
+    print("simple definitions: %d / %d" % (
+        sum(1 for word in simple_definitions if word in covered_words), len(simple_definitions)))
+    finder = examples.Examples(CACHE, covered_words)
+    entries = attach_examples(entries, finder)
     with_chinese = sum(1 for entry in entries
                        if len(entry.split("|")) > 4
                        and re.search(r"[\u4e00-\u9fff]", entry.split("|")[4]))

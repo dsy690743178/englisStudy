@@ -136,6 +136,12 @@ class App:
     def local_entry(self, word: str) -> Optional[Dict[str, Any]]:
         return self.call("localEntry", word=word)["ok"]
 
+    def definition_html(self, entry: Dict[str, Any], hide_example: bool = False) -> str:
+        return self.call("definitionHtml", entry=entry, hideExample=hide_example)["ok"]
+
+    def normalize_dict_entry(self, data: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        return self.call("normalizeDictEntry", data=data)["ok"]
+
     def lookup(self, word: str) -> Optional[Dict[str, Any]]:
         """One definition lookup exactly as the app runs it (local library first)."""
         return self.call("localLookup", word=word)["ok"]
