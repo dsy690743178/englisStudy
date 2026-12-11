@@ -154,23 +154,39 @@
   }
   .net-chip[hidden] { display: none; }
 
-  .pagenav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .pagenav a {
-    display: inline-flex; align-items: center;
-    padding: 7px 12px;
+  .pagenav { position: relative; }
+  .nav-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 40px; padding: 0;
     border: 1.5px solid var(--border);
-    border-radius: 999px;
+    border-radius: 13px;
     background: var(--surface-2);
+    color: var(--ink);
+  }
+  .nav-toggle:hover { border-color: var(--accent); }
+  .nav-bars { display: grid; gap: 4px; width: 18px; }
+  .nav-bars span { display: block; height: 2px; border-radius: 2px; background: currentColor; }
+  .nav-menu {
+    position: absolute; top: calc(100% + 8px); right: 0; z-index: 20;
+    min-width: 170px; padding: 6px;
+    border: 1.5px solid var(--border);
+    border-radius: 15px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .nav-menu[hidden] { display: none; }
+  .nav-menu a {
+    display: block; padding: 10px 12px;
+    border-radius: 10px;
     color: var(--muted);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
   }
-  .pagenav a:hover { color: var(--ink); }
-  .pagenav a[aria-current="page"] {
+  .nav-menu a:hover { color: var(--ink); background: var(--surface-2); }
+  .nav-menu a[aria-current="page"] {
     background: var(--accent-soft);
-    border-color: var(--accent);
     color: var(--eyebrow);
   }
 
@@ -322,8 +338,14 @@
   </div>
   <span id="netChip" class="net-chip" hidden></span>
   <nav class="pagenav" aria-label="Pages">
-    <a href="index.html" id="navHome" data-i18n="navHome">主目录 Home</a>
-    <a href="lookup.html" id="navLookup" data-i18n="navLookup" aria-current="page">查单词 Lookup</a>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="Open page menu"
+            aria-expanded="false" aria-controls="navMenu">
+      <span class="nav-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
+    <div class="nav-menu" id="navMenu" hidden>
+      <a href="index.html" id="navHome" data-i18n="navHome">主目录 Home</a>
+      <a href="lookup.html" id="navLookup" data-i18n="navLookup" aria-current="page">查单词 Lookup</a>
+    </div>
   </nav>
 </header>
 
@@ -387,6 +409,9 @@
   } catch (err) { lang = "bilingual"; }
 
   var UI = {
+    navPages:         ["Pages", "页面导航"],
+    navOpen:          ["Open page menu", "打开页面导航"],
+    navClose:         ["Close page menu", "关闭页面导航"],
     navHome:          ["Home", "主目录"],
     navLookup:        ["Lookup", "查单词"],
     backHome:         ["Back to the main app", "返回主站"],
@@ -711,6 +736,9 @@
     }
     $("#lookupInput").placeholder = t("placeholder");
     $("#netChip").textContent = t("offlineChip");
+    var nav = $(".pagenav");
+    nav.setAttribute("aria-label", t("navPages"));
+    $("#navToggle").setAttribute("aria-label", t($("#navToggle").getAttribute("aria-expanded") === "true" ? "navClose" : "navOpen"));
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     document.title = t("title") + " · English Life Simulator";
   }
@@ -762,7 +790,28 @@
     });
   }
 
+  function setPageMenu(open, restoreFocus) {
+    var toggle = $("#navToggle");
+    var menu = $("#navMenu");
+    var wasOpen = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.setAttribute("aria-label", t(open ? "navClose" : "navOpen"));
+    menu.hidden = !open;
+    if (open && !wasOpen) {
+      var first = menu.querySelector("a");
+      if (first) { first.focus(); }
+    } else if (!open && restoreFocus && wasOpen) {
+      toggle.focus();
+    }
+  }
+
+  $("#navToggle").addEventListener("click", function () {
+    setPageMenu($("#navToggle").getAttribute("aria-expanded") !== "true");
+  });
+
   document.addEventListener("click", function (event) {
+    var nav = $(".pagenav");
+    if (nav && !nav.contains(event.target)) { setPageMenu(false); }
     var target = event.target.closest ? event.target.closest("[data-action]") : null;
     if (!target) { return; }
     var action = target.getAttribute("data-action");
@@ -774,6 +823,12 @@
       history = [];
       writeJson(HISTORY_KEY, history);
       renderLists();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if ((event.key === "Escape" || event.keyCode === 27) && $("#navToggle").getAttribute("aria-expanded") === "true") {
+      setPageMenu(false, true);
     }
   });
 

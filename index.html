@@ -873,24 +873,40 @@
   }
   .support-hint { margin: 0 0 6px; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
 
-  /* ---------- Page nav (主目录 / 查单词) ---------- */
-  .pagenav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .pagenav a {
-    display: inline-flex; align-items: center;
-    padding: 7px 12px;
+  /* ---------- Page nav dropdown ---------- */
+  .pagenav { position: relative; }
+  .nav-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 40px; padding: 0;
     border: 1.5px solid var(--border);
-    border-radius: 999px;
+    border-radius: 13px;
     background: var(--surface-2);
+    color: var(--ink);
+  }
+  .nav-toggle:hover { border-color: var(--accent); }
+  .nav-bars { display: grid; gap: 4px; width: 18px; }
+  .nav-bars span { display: block; height: 2px; border-radius: 2px; background: currentColor; }
+  .nav-menu {
+    position: absolute; top: calc(100% + 8px); right: 0; z-index: 20;
+    min-width: 170px; padding: 6px;
+    border: 1.5px solid var(--border);
+    border-radius: 15px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .nav-menu[hidden] { display: none; }
+  .nav-menu a {
+    display: block; padding: 10px 12px;
+    border-radius: 10px;
     color: var(--muted);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
   }
-  .pagenav a:hover { color: var(--ink); }
-  .pagenav a[aria-current="page"] {
+  .nav-menu a:hover { color: var(--ink); background: var(--surface-2); }
+  .nav-menu a[aria-current="page"] {
     background: var(--accent-soft);
-    border-color: var(--accent);
     color: var(--eyebrow);
   }
 
@@ -939,8 +955,14 @@
   <span class="net-chip" id="netChip" hidden>Offline · emoji only</span>
 
   <nav class="pagenav" aria-label="Pages">
-    <a href="index.html" id="navHome" aria-current="page">主目录 Home</a>
-    <a href="lookup.html" id="navLookup">查单词 Lookup</a>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="Open page menu"
+            aria-expanded="false" aria-controls="navMenu">
+      <span class="nav-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
+    <div class="nav-menu" id="navMenu" hidden>
+      <a href="index.html" id="navHome" aria-current="page">主目录 Home</a>
+      <a href="lookup.html" id="navLookup">查单词 Lookup</a>
+    </div>
   </nav>
 
   <nav class="toolbar" aria-label="Main actions">
@@ -1134,6 +1156,7 @@
     exitQuizBtn:      ["Exit quiz", "退出"],
     firstAnswerCounts:["Your first answer counts. The question locks once you submit.", "首次作答即定胜负，提交后本题锁定。"],
     correct:          ["Correct!", "答对了！"],
+    wrongAnswer:      ["Wrong. The answer is", "答错了，正确答案是"],
     notQuiteAnswer:   ["Not quite. The answer is", "不完全对，答案是"],
 
     /* Result */
@@ -1195,6 +1218,9 @@
     tagGre:           ["GRE", "GRE"],
 
     /* Page nav */
+    navPages:         ["Pages", "页面导航"],
+    navOpen:          ["Open page menu", "打开页面导航"],
+    navClose:         ["Close page menu", "关闭页面导航"],
     navHome:          ["Home", "主目录"],
     navLookup:        ["Lookup", "查单词"],
 
@@ -1716,6 +1742,22 @@
     restoreDialogFocus();
   }
 
+  function setPageMenu(open, restoreFocus) {
+    var toggle = $("#navToggle");
+    var menu = $("#navMenu");
+    if (!toggle || !menu) { return; }
+    var wasOpen = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.setAttribute("aria-label", t(open ? "navClose" : "navOpen"));
+    menu.hidden = !open;
+    if (open && !wasOpen) {
+      var first = menu.querySelector("a");
+      if (first) { first.focus(); }
+    } else if (!open && restoreFocus && wasOpen) {
+      toggle.focus();
+    }
+  }
+
   /* ================= Chrome ================= */
   /* Focus a view only when the view (or question) actually changed. */
   function focusView(key, selector) {
@@ -1736,6 +1778,10 @@
     if (footCredits) { footCredits.textContent = t("footCredits"); }
     var footSupport = $("#footSupportLabel");
     if (footSupport) { footSupport.textContent = t("supportBtn"); }
+    var nav = $(".pagenav");
+    if (nav) { nav.setAttribute("aria-label", t("navPages")); }
+    var navToggle = $("#navToggle");
+    if (navToggle) { navToggle.setAttribute("aria-label", t(navToggle.getAttribute("aria-expanded") === "true" ? "navClose" : "navOpen")); }
     var navHome = $("#navHome");
     if (navHome) { navHome.textContent = t("navHome"); }
     var navLookup = $("#navLookup");
@@ -2815,7 +2861,7 @@
         feedback.innerHTML = esc(t("correct")) + (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
       } else {
         feedback.className = "feedback is-bad";
-        feedback.innerHTML = esc(t("notQuiteAnswer")) + ' <span class="answer">' + esc(q.answer) + '</span>' +
+        feedback.innerHTML = esc(t(q.type === "sentence" ? "notQuiteAnswer" : "wrongAnswer")) + ' <span class="answer">' + esc(q.answer) + '</span>' +
           (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
       }
     }
@@ -3418,9 +3464,15 @@
   }
 
   document.addEventListener("click", function (event) {
+    var nav = $(".pagenav");
+    if (nav && !nav.contains(event.target)) { setPageMenu(false); }
     var element = event.target && event.target.closest ? event.target.closest("[data-action]") : null;
     if (!element || element.disabled) { return; }
     handleAction(element.getAttribute("data-action"), element);
+  });
+
+  $("#navToggle").addEventListener("click", function () {
+    setPageMenu($("#navToggle").getAttribute("aria-expanded") !== "true");
   });
 
   document.addEventListener("input", function (event) {
@@ -3450,6 +3502,10 @@
     }
     var escape = event.key === "Escape" || event.keyCode === 27;
     if (escape) {
+      if ($("#navToggle") && $("#navToggle").getAttribute("aria-expanded") === "true") {
+        setPageMenu(false, true);
+        return;
+      }
       if (closeAnyDialog()) { return; }
     }
   });
