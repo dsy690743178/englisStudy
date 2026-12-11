@@ -352,7 +352,6 @@
     color: var(--muted);
     max-width: 46ch;
   }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
   .progress-wrap {
     border-top: 1.5px dashed var(--border);
     padding-top: 18px;
@@ -381,7 +380,6 @@
     line-height: 1.5;
     color: var(--muted);
   }
-  .review-toggle { margin-top: 10px; }
 
   /* ---------- Study / quiz question UI ---------- */
   .mode-bar {
@@ -876,12 +874,15 @@
   /* ---------- Page nav dropdown ---------- */
   .pagenav { position: relative; }
   .nav-toggle {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 42px; height: 40px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-width: 42px; height: 40px; padding: 0 12px;
     border: 1.5px solid var(--border);
     border-radius: 13px;
     background: var(--surface-2);
     color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
   }
   .nav-toggle:hover { border-color: var(--accent); }
   .nav-bars { display: grid; gap: 4px; width: 18px; }
@@ -904,11 +905,23 @@
     text-decoration: none;
     white-space: nowrap;
   }
-  .nav-menu a:hover { color: var(--ink); background: var(--surface-2); }
+  .nav-menu a:hover, .nav-menu button:hover { color: var(--ink); background: var(--surface-2); }
   .nav-menu a[aria-current="page"] {
     background: var(--accent-soft);
     color: var(--eyebrow);
   }
+  .nav-menu .nav-menu-action {
+    display: block; width: 100%; margin-top: 2px; padding: 10px 12px;
+    border: 0; border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.82rem; font-weight: 700; text-align: left; white-space: nowrap;
+  }
+  .nav-menu #navStudy, .nav-menu #resetBtn {
+    margin-top: 5px; border-top: 1.5px solid var(--border); border-radius: 0 0 10px 10px;
+  }
+  .nav-menu button[hidden] { display: none; }
+  .nav-menu button:disabled { opacity: 0.45; cursor: not-allowed; }
 
   /* ---------- Responsive ---------- */
   @media (max-width: 700px) {
@@ -921,9 +934,9 @@
   }
   @media (max-width: 560px) {
     .brand { display: none; }
-    .age-pill { margin-right: auto; }
-    .toolbar { width: 100%; max-width: 100%; }
-    .toolbar .btn { flex: 1 1 calc(50% - 4px); min-width: 0; }
+    .age-pill { flex-basis: 100%; margin-right: 0; }
+    .toolbar { width: auto; max-width: 100%; }
+    .toolbar .btn { flex: none; min-width: 0; }
     #themeLabel { display: none; }
     .card { border-radius: 24px; }
     .option { font-size: 1.8rem; min-height: 72px; }
@@ -954,20 +967,7 @@
   <span class="age-pill" id="ageDisplay" aria-live="polite">Age: 1</span>
   <span class="net-chip" id="netChip" hidden>Offline · emoji only</span>
 
-  <nav class="pagenav" aria-label="Pages">
-    <button type="button" class="nav-toggle" id="navToggle" aria-label="Open page menu"
-            aria-expanded="false" aria-controls="navMenu">
-      <span class="nav-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-    </button>
-    <div class="nav-menu" id="navMenu" hidden>
-      <a href="index.html" id="navHome" aria-current="page">主目录 Home</a>
-      <a href="lookup.html" id="navLookup">查单词 Lookup</a>
-    </div>
-  </nav>
-
-  <nav class="toolbar" aria-label="Main actions">
-    <button type="button" class="btn btn-primary" id="studyBtn" data-action="start-study">Study</button>
-    <button type="button" class="btn btn-quiz" id="quizBtn" data-action="start-quiz" disabled>Challenge</button>
+  <nav class="toolbar" aria-label="Settings">
     <button type="button" class="btn btn-icon" id="themeBtn" data-action="theme"
             aria-label="Theme: Auto. Change theme.">
       <span aria-hidden="true">◐</span><span id="themeLabel">Auto</span>
@@ -976,8 +976,23 @@
             aria-label="Language: Bilingual. Change language.">
       <span aria-hidden="true">🌐</span><span id="langLabel">双语</span>
     </button>
-    <button type="button" class="btn btn-icon btn-small" id="resetBtn" data-action="reset"
-            aria-label="Reset all progress">Reset</button>
+  </nav>
+
+  <nav class="pagenav" aria-label="Pages">
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="Open page menu"
+            aria-expanded="false" aria-controls="navMenu">
+      <span class="nav-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="navToggleLabel">目录 Menu</span>
+    </button>
+    <div class="nav-menu" id="navMenu" hidden>
+      <a href="index.html" id="navHome" aria-current="page">主目录 Home</a>
+      <a href="lookup.html" id="navLookup">查单词 Lookup</a>
+      <button type="button" class="nav-menu-action" id="navStudy" data-action="start-study">学习单词</button>
+      <button type="button" class="nav-menu-action" id="navQuiz" data-action="start-quiz">开始挑战</button>
+      <button type="button" class="nav-menu-action" id="navReview" data-action="open-review" hidden>复习题</button>
+      <button type="button" class="nav-menu-action" id="resetBtn" data-action="reset"
+              aria-label="Reset all progress">Reset</button>
+    </div>
   </nav>
 </header>
 
@@ -1054,21 +1069,16 @@
     /* Brand & header */
     brandTitle:       ["English Life Simulator", "英语人生模拟器"],
     brandSub:         ["Grow up with English", "在英语中长大"],
-    agePill:          ["Age", "岁"],
-    studyBtn:         ["Study", "学习"],
-    challengeBtn:     ["Challenge", "挑战"],
+    agePill:          ["English level", "你的英语水平"],
+    ageYears:         ["years old", "岁"],
+    reviewBtn:        ["Review %s question(s)", "复习 %s 题"],
     themeSystem:      ["Auto", "自动"],
     themeLight:       ["Light", "浅色"],
     themeDark:        ["Dark", "深色"],
     themeLabel:       ["Theme", "主题"],
     resetBtn:         ["Reset", "重置"],
     resetAria:        ["Reset all progress", "重置所有进度"],
-    graduatedTitle:   ["You have graduated.", "你已毕业。"],
-    finishChallengeTitle: ["Finish the current challenge first.", "请先完成当前挑战。"],
-    finishReviewTitle:["Finish reviewing first.", "请先完成复习。"],
     offlineChip:      ["Offline · emoji only", "离线 · 仅显示 emoji"],
-    studyUnlimitedHint: ["Unlimited practice that never changes your age.", "不限次练习，不改变年龄。"],
-    challengeHint:    ["Every answer must be correct to grow up.", "必须全对才能升级。"],
 
     /* Home */
     stageOf:          ["Stage %s of %s", "第 %s 阶段 / 共 %s 阶段"],
@@ -1079,7 +1089,7 @@
     homeIntroBody:    ["Practise at your own pace, then take the Challenge when you are ready — a perfect run moves you up.", "按自己的节奏练习，准备好后再挑战——全对通过即可升级。"],
     homeFooter:       ["Study mode never changes your age. Only a perfect Challenge moves you forward.", "学习模式不会改变年龄，只有完美通过挑战才能升级。"],
     studyWordsBtn:    ["Study words", "学习单词"],
-    challengeBtnHome: ["Challenge", "挑战"],
+    challengeBtn:     ["Start challenge", "开始挑战"],
     lifeSoFar:        ["Your life so far", "当前进度"],
     yearsOld:         ["YEARS OLD", "岁"],
 
@@ -1219,8 +1229,9 @@
 
     /* Page nav */
     navPages:         ["Pages", "页面导航"],
-    navOpen:          ["Open page menu", "打开页面导航"],
-    navClose:         ["Close page menu", "关闭页面导航"],
+    navMenuLabel:     ["Menu", "目录"],
+    navOpen:          ["Open menu", "打开目录"],
+    navClose:         ["Close menu", "关闭目录"],
     navHome:          ["Home", "主目录"],
     navLookup:        ["Lookup", "查单词"],
 
@@ -1782,42 +1793,41 @@
     if (nav) { nav.setAttribute("aria-label", t("navPages")); }
     var navToggle = $("#navToggle");
     if (navToggle) { navToggle.setAttribute("aria-label", t(navToggle.getAttribute("aria-expanded") === "true" ? "navClose" : "navOpen")); }
+    var navToggleLabel = $("#navToggleLabel");
+    if (navToggleLabel) { navToggleLabel.textContent = t("navMenuLabel"); }
     var navHome = $("#navHome");
     if (navHome) { navHome.textContent = t("navHome"); }
     var navLookup = $("#navLookup");
     if (navLookup) { navLookup.textContent = t("navLookup"); }
+    var reviewing = (view === "result" && !!resultState) || view === "review";
+    var actionsLocked = !!quizSession || state.graduated || reviewing;
+    var navStudy = $("#navStudy");
+    if (navStudy) {
+      navStudy.textContent = t("studyWordsBtn");
+      navStudy.disabled = actionsLocked;
+    }
+    var navQuiz = $("#navQuiz");
+    if (navQuiz) {
+      navQuiz.textContent = t("challengeBtn");
+      navQuiz.disabled = actionsLocked;
+    }
+    var navReview = $("#navReview");
+    if (navReview) {
+      var reviewCount = countMistakes();
+      navReview.hidden = reviewCount === 0;
+      navReview.textContent = t("reviewBtn", reviewCount);
+      navReview.disabled = actionsLocked;
+    }
 
     var ageEl = $("#ageDisplay");
     if (ageEl) {
       if (state.lang === "bilingual") {
-        ageEl.textContent = state.currentAge + " " + UI.agePill[1] + " / " + UI.agePill[0] + " " + state.currentAge;
+        ageEl.textContent = UI.agePill[1] + " " + UI.agePill[0] + ": " + state.currentAge + " " + UI.ageYears[1] + " / " + UI.ageYears[0];
       } else if (state.lang === "zh") {
-        ageEl.textContent = state.currentAge + " " + UI.agePill[1];
+        ageEl.textContent = UI.agePill[1] + ": " + state.currentAge + " " + UI.ageYears[1];
       } else {
         ageEl.textContent = UI.agePill[0] + ": " + state.currentAge;
       }
-    }
-
-    /* Result and review views hold the only copy of what they show, so no top-bar button
-       may silently discard them. */
-    var reviewing = (view === "result" && !!resultState) || view === "review";
-
-    var lockedTitle = state.graduated
-      ? t("graduatedTitle")
-      : (quizSession ? t("finishChallengeTitle") : (reviewing ? t("finishReviewTitle") : ""));
-
-    var studyBtn = $("#studyBtn");
-    if (studyBtn) {
-      studyBtn.disabled = state.graduated || !!quizSession || reviewing;
-      studyBtn.textContent = t("studyBtn");
-      studyBtn.title = lockedTitle || t("studyUnlimitedHint");
-    }
-
-    var quizBtn = $("#quizBtn");
-    if (quizBtn) {
-      quizBtn.disabled = !quizAvailable() || !!quizSession || reviewing;
-      quizBtn.textContent = t("challengeBtn");
-      quizBtn.title = lockedTitle || t("challengeHint");
     }
 
     var brandName = $("#brandName");
@@ -1892,12 +1902,6 @@
       pips += '<span class="pip' + (i <= state.currentAge ? " is-filled" : "") + '"></span>';
     }
 
-    var reviewCount = countMistakes();
-    var reviewNote = reviewCount
-      ? '<button type="button" class="btn btn-soft btn-small review-toggle" data-action="open-review">' +
-        t("reviewBtn", reviewCount) + '</button>'
-      : "";
-
     card.setAttribute("aria-labelledby", "cardTitle");
     card.innerHTML =
       '<img class="cover" src="' + COVER_SRC + '" alt="" width="600" height="334" decoding="async">' +
@@ -1917,11 +1921,6 @@
         '<div class="hero-copy">' +
           '<p class="lede">' + t("homeIntroBody") + '</p>' +
           '<p class="quiz-note">' + esc(note) + '</p>' +
-          reviewNote +
-          '<div class="hero-actions">' +
-            '<button type="button" class="btn btn-primary" data-action="start-study">' + t("studyWordsBtn") + '</button>' +
-            '<button type="button" class="btn btn-quiz" data-action="start-quiz">' + t("challengeBtnHome") + '</button>' +
-          '</div>' +
         '</div>' +
       '</div>' +
       '<div class="progress-wrap">' +
@@ -3429,13 +3428,17 @@
   function handleAction(action, element) {
     if (!action) { return; }
     switch (action) {
-      case "start-study": startStudy(); break;
-      case "start-quiz": startQuiz(); break;
+      case "start-study": setPageMenu(false); startStudy(); break;
+      case "start-quiz": setPageMenu(false); startQuiz(); break;
       case "theme": cycleTheme(); break;
       case "lang": cycleLang(); break;
-      case "reset": requestReset(); break;
+      case "reset":
+        setPageMenu(false);
+        $("#navToggle").focus();
+        requestReset();
+        break;
       case "start-over": requestStartOver(); break;
-      case "open-review": openReview(); break;
+      case "open-review": setPageMenu(false); openReview(); break;
       case "review-practice": practiseReviewList(true); break;
       case "review-practice-all": practiseReviewList(false); break;
       case "back-home":

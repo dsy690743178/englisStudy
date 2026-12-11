@@ -156,12 +156,15 @@
 
   .pagenav { position: relative; }
   .nav-toggle {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 42px; height: 40px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-width: 42px; height: 40px; padding: 0 12px;
     border: 1.5px solid var(--border);
     border-radius: 13px;
     background: var(--surface-2);
     color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
   }
   .nav-toggle:hover { border-color: var(--accent); }
   .nav-bars { display: grid; gap: 4px; width: 18px; }
@@ -341,6 +344,7 @@
     <button type="button" class="nav-toggle" id="navToggle" aria-label="Open page menu"
             aria-expanded="false" aria-controls="navMenu">
       <span class="nav-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="navToggleLabel" data-i18n="navMenuLabel">目录 Menu</span>
     </button>
     <div class="nav-menu" id="navMenu" hidden>
       <a href="index.html" id="navHome" data-i18n="navHome">主目录 Home</a>
@@ -410,8 +414,9 @@
 
   var UI = {
     navPages:         ["Pages", "页面导航"],
-    navOpen:          ["Open page menu", "打开页面导航"],
-    navClose:         ["Close page menu", "关闭页面导航"],
+    navMenuLabel:     ["Menu", "目录"],
+    navOpen:          ["Open menu", "打开目录"],
+    navClose:         ["Close menu", "关闭目录"],
     navHome:          ["Home", "主目录"],
     navLookup:        ["Lookup", "查单词"],
     backHome:         ["Back to the main app", "返回主站"],
