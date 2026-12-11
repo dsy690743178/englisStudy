@@ -80,6 +80,16 @@ def test_local_phonetics_look_like_phonetics(app, lookup_words):
             "%s: phonetic %r is neither empty nor slashed" % (word, phonetic))
 
 
+def test_the_expanded_library_is_large_and_chinese_first(app):
+    words = app.local_dict_words()
+    assert len(words) >= 12000, "the common-word library is smaller than its target"
+    for word in words:
+        entry = app.local_entry(word)
+        assert entry is not None, "%s: indexed but not resolvable" % word
+        first_line = entry["meanings"][0]["lines"][0]["text"]
+        assert re.search(r"[\u4e00-\u9fff]", first_line), "%s: no Chinese-first gloss" % word
+
+
 def test_a_local_hit_needs_no_network(app):
     """The sandbox has no fetch, so a resolved entry proves the library answered."""
     entry = app.lookup("apple")

@@ -56,6 +56,23 @@ def test_the_level_types_match_the_age_bands(app):
             "age %s holds %s questions" % (level["age"], level["type"]))
 
 
+def test_text_stages_keep_the_expanded_pool(app):
+    levels = {level["age"]: level["count"] for level in app.bank()["levels"]}
+    for age in TEXT_AGES:
+        assert levels[age] >= 300, "age %s has only %s spelling questions" % (age, levels[age])
+    for age in SENTENCE_AGES:
+        assert levels[age] >= 140, "age %s has only %s sentence questions" % (age, levels[age])
+
+
+def test_sentence_lengths_increase_with_age(app):
+    averages = []
+    for age in SENTENCE_AGES:
+        entries = app.entries(age)
+        averages.append(sum(len(entry["answer"].split()) for entry in entries) / len(entries))
+    assert all(lower < higher for lower, higher in zip(averages, averages[1:])), (
+        "sentence difficulty no longer rises with age: %s" % averages)
+
+
 def test_text_answers_are_meaningful(app):
     for age in list(TEXT_AGES) + list(SENTENCE_AGES):
         for entry in app.entries(age):

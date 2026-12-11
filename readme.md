@@ -1,12 +1,12 @@
 # English Life Simulator · 英语人生模拟器
 
-**中文简介**：一个单文件的英语学习游戏。从 1 岁的看图识词开始，自由练习，通过「全对挑战」逐级长大，18 个阶段从"First Words"一路走到"Graduate"。题库共 1,870 题，全部内嵌在一个 HTML 文件里，离线可用，无需安装。
+**中文简介**：一个单文件的英语学习游戏。从 1 岁的看图识词开始，自由练习，通过「全对挑战」逐级长大，18 个阶段从"First Words"一路走到"Graduate"。题库共 3,091 题，全部内嵌在一个 HTML 文件里，离线可用，无需安装。
 
 A single-file English learning game: start at age 1 with picture words, practise at your own pace, and grow one stage at a time by passing a Challenge with a perfect score. Eighteen stages run from "First Words" to "Graduate".
 
 - 在线试玩 / Live demo: <https://dsy690743178.github.io/englisStudy/>
 - 单文件、零依赖、离线可用 / One file, no dependencies, works offline
-- 题库 1,870 题 / 1,870 questions · 186 项自动化测试 / 186 automated checks
+- 题库 3,091 题 / 3,091 questions · 189 项自动化测试 / 189 automated checks
 
 ## 技术架构 / Architecture
 
@@ -84,9 +84,9 @@ The result screen shows the score and a question-by-question review. Mistakes fe
 | 年龄 / Ages | 题型 / Type | 每级 / Per stage | 小计 / Total |
 |---|---|---|---|
 | 1-5 | 看图识词 / Emoji match | 30 | 150 |
-| 6-12 | 中译英拼写 / Spelling | 160 | 1,120 |
-| 13-18 | 句子翻译 / Translation | 100 | 600 |
-| | | | **1,870** |
+| 6-12 | 中译英拼写 / Spelling | 300–301 | 2,101 |
+| 13-18 | 句子翻译 / Translation | 140 | 840 |
+| | | | **3,091** |
 
 看图题固定四选一：答案加三个同阶段干扰项。拼写与翻译题带可接受变体列表；拼写答案可以是短语（如 `half of the day`）。
 
@@ -118,9 +118,9 @@ The English for a Chinese prompt is chosen by a score (frequency, sense distance
 
 ## 词典释义 / Word meanings
 
-**中文**：学习模式答对后，应用显示释义卡（音标、词性、英文释义、中文释义、考试标签）；顶部的三条杠按钮展开「主目录 / 查单词」导航，进入独立的查词页 `lookup.html`，可以随时查任意单词、朗读、收藏生词、查看查询历史。释义先查**内置词典库**——构建期从 ECDICT 提取题库全部 903 个可查单词，外加 2,323 个高频词（共 3,226 词），同时冻结进 `index.html` 与 `lookup.html`，因此这些词零网络请求、离线可用。内置库未收录的词才走自建 dict-proxy 代理（自定义域名 `dict.englisstudy.us.ci`，KV 缓存，上游为 Free Dictionary API）：主站每次请求限时 1.5 秒、查词页 3 秒，超时、被拦截或失败一律静默降级，不弹窗、不报错、不阻塞界面。完全可选：仅查单词、本地缓存且限流，绝不影响进度数据。
+**中文**：学习模式答对后，应用显示释义卡（音标、词性、英文释义、中文释义、考试标签）；顶部的三条杠按钮展开「主目录 / 查单词」导航，进入独立的查词页 `lookup.html`，可以随时查任意单词、朗读、收藏生词、查看查询历史。释义先查**内置词典库**——构建期从 ECDICT 提取题库全部 1,556 个可查单词，并纳入前 1.2 万高频词（合并题库词后共 12,090 词，全部带中文释义），同时冻结进 `index.html` 与 `lookup.html`，因此这些词零网络请求、离线可用。内置库未收录的词才走自建 dict-proxy 代理（自定义域名 `dict.englisstudy.us.ci`，KV 缓存，上游为 Free Dictionary API）：主站每次请求限时 1.5 秒、查词页 3 秒，超时、被拦截或失败一律静默降级，不弹窗、不报错、不阻塞界面。完全可选：仅查单词、本地缓存且限流，绝不影响进度数据。
 
-After a correct answer in Study the app shows a definition card (phonetic, part of speech, English definition, Chinese gloss, exam tags), and the **Lookup** link inside the three-bar page-nav dropdown opens the standalone `lookup.html` page, where any word can be looked up, spoken, saved and revisited from the history. Lookups hit the **built-in library** first - the 903 words the bank can look up plus 2,323 frequent words (3,226 in total) were extracted from ECDICT at build time and frozen into both `index.html` and `lookup.html`, so a card costs no request and works offline. Only words the library does not know fall back to the self-hosted dict-proxy (`dict.englisstudy.us.ci`, KV-cached, upstream [Free Dictionary API](https://dictionaryapi.dev)): every request is abandoned after 1.5 s on the app and 3 s on the lookup page, and a timeout, a block or any failure falls back silently - no alert, no console error, nothing that blocks the page. This is an extra, never a requirement: only single words are looked up, results are cached in a separate key (`els_def_cache` in the app, `els_lookup_cache` on the lookup page), and a lookup can never change the save.
+After a correct answer in Study the app shows a definition card (phonetic, part of speech, English definition, Chinese gloss, exam tags), and the **Lookup** link inside the three-bar page-nav dropdown opens the standalone `lookup.html` page, where any word can be looked up, spoken, saved and revisited from the history. Lookups hit the **built-in library** first - the 1,556 words the bank can look up plus the 12,000 most frequent words (12,090 unique entries after merging with the bank, all with Chinese glosses) were extracted from ECDICT at build time and frozen into both `index.html` and `lookup.html`, so a card costs no request and works offline. Only words the library does not know fall back to the self-hosted dict-proxy (`dict.englisstudy.us.ci`, KV-cached, upstream [Free Dictionary API](https://dictionaryapi.dev)): every request is abandoned after 1.5 s on the app and 3 s on the lookup page, and a timeout, a block or any failure falls back silently - no alert, no console error, nothing that blocks the page. This is an extra, never a requirement: only single words are looked up, results are cached in a separate key (`els_def_cache` in the app, `els_lookup_cache` on the lookup page), and a lookup can never change the save.
 
 内置库由 `tools/build/build_dict.py` 生成（数据源 [ECDICT](https://github.com/skywind3000/ECDICT)，MIT 许可），构建幂等：
 
@@ -183,9 +183,9 @@ Open `index.html` in a modern browser. No server, install or build needed.
 
 ## 质量检查 / Quality checks
 
-**中文**：`tools/qa` 提供 186 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统与内置词典库。任何题库或判分改动后必须保持全绿。
+**中文**：`tools/qa` 提供 189 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统与内置词典库。任何题库或判分改动后必须保持全绿。
 
-`tools/qa` runs 186 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences and the built-in dictionary library, and must stay green after any bank or grading change.
+`tools/qa` runs 189 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences and the built-in dictionary library, and must stay green after any bank or grading change.
 
 ```
 pip install -r tools/qa/requirements.txt

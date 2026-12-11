@@ -18,7 +18,7 @@ ECDICT (https://github.com/skywind3000/ECDICT, MIT) is fetched with
     python tools/build/fetch.py --with-ecdict
 into tools/build/cache/ecdict.csv. Nothing in tools/build/cache is committed.
 
-The output is one entry per lookup word:
+The output is one entry per covered word:
     word|phonetic|pos|english definition|chinese translation|exam tags
 `~` never appears inside a field because the build strips it (and `;`, `|`)
 from the text, so the runtime parser can split safely.
@@ -47,12 +47,17 @@ TAG_ORDER = ["zk", "gk", "cet4", "cet6", "ky", "toefl", "ielts", "gre"]
 TAG_MAX = 4
 EN_MAX = 160
 ZH_MAX = 64
+# ECDICT uses cross-reference text instead of a Chinese gloss for these words.
+TRANSLATION_OVERRIDES = {
+    "haven't": "没有（have not）",
+    "urgh": "（表示烦躁、不快）",
+}
 
-# The most frequent English words are frozen in as well, so the lookup dialog
+# The most frequent English words are frozen in as well, so the lookup page
 # answers a common word offline instead of leaning on an upstream that has
-# holes. The count is the number of extra words; the file grows about 0.1 KB
-# per word.
-HIGH_FREQ_COUNT = 3000
+# holes. This rank window adds about 12,000 entries (roughly 1.2 MB raw); bank
+# words are always included even when ECDICT gives them no frequency rank.
+HIGH_FREQ_COUNT = 12000
 
 WORD_RE = re.compile(r"[a-z'-]+")
 
@@ -110,7 +115,7 @@ def load_ecdict_rows(words: "dict[str, str]",
     """Scan the ECDICT csv once: the bank's rows plus the most frequent words.
 
     A frequent word is kept only while its rank is inside the wanted window, so
-    the scan never holds more than a few thousand rows in memory.
+    the scan retains at most the requested number of frequent rows plus the bank.
     """
     source = CACHE / "ecdict.csv"
     if not source.is_file():
@@ -169,7 +174,8 @@ def build_entries(words: "dict[str, str]", rows: "dict[str, dict]") -> "list[str
             missing.append(word)
             continue
         definition = first_sense(row.get("definition"), EN_MAX)
-        translation = first_sense(row.get("translation"), ZH_MAX)
+        translation = (TRANSLATION_OVERRIDES.get(word)
+                       or first_sense(row.get("translation"), ZH_MAX))
         if not definition and not translation:
             missing.append(word)
             continue
@@ -227,6 +233,11 @@ def main() -> int:
     print("library entries: %d / %d (%.0f%% coverage)" % (
         covered, len(library), covered * 100.0 / len(library)))
     covered_words = {entry.split("|", 1)[0] for entry in entries}
+    with_chinese = sum(1 for entry in entries
+                       if len(entry.split("|")) > 4
+                       and re.search(r"[\u4e00-\u9fff]", entry.split("|")[4]))
+    print("with Chinese gloss: %d / %d (%.0f%%)" % (
+        with_chinese, covered, with_chinese * 100.0 / covered))
     not_covered = sorted(set(library) - covered_words)
     if not_covered:
         print("no ECDICT row for %d words: %s%s" % (

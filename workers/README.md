@@ -67,7 +67,7 @@ The app is a single `index.html` served by GitHub Pages and it works offline. A 
 
 ### dict-proxy（已部署并接入 / deployed and wired in）
 
-- **现状**：2026-12 起释义改为「内置库优先」——`tools/build/build_dict.py` 在构建期把题库全部可查词（903 个）外加 2,323 个高频词从 ECDICT 提取并冻结进 `index.html`，这些词查词零请求、离线可用。内置库未收录的词走本 Worker（自定义域名 `dict.englisstudy.us.ci`，国内直连可用），上游仍是 Free Dictionary API。
+- **现状**：2026-12 起释义改为「内置库优先」——`tools/build/build_dict.py` 在构建期把题库全部可查词（1,556 个）与前 1.2 万高频词合并（去重后 12,090 词，全部带中文释义）从 ECDICT 提取并冻结进 `index.html`，这些词查词零请求、离线可用。内置库未收录的词走本 Worker（自定义域名 `dict.englisstudy.us.ci`，国内直连可用），上游仍是 Free Dictionary API。
 - **为什么需要它**：`*.workers.dev` 在境内被墙，浏览器直连上游也不稳；一个 KV 缓存代理解决可达性、重复请求与限流。
 - **做法**：`dict-proxy/worker.js` —— KV 缓存已查过的词（读多写少，只在未命中时写），已知 miss（404）同样缓存，429 透传不缓存，上游故障返回 502。前端 `index.html` 的 `DEF_API` 指向 Worker 根路径，每个请求带 `AbortController`，超过 `DEF_TIMEOUT_MS`（1.5 秒）即放弃。
 - **明确不做**：不缓存进用户的 `els_state`，不改判分，不存个人信息。

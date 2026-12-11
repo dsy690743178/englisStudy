@@ -12,7 +12,7 @@ How the bank is put together
   (greetings, school, food, weather, places, adjectives, abstract nouns) and
   they are never dropped.
 - The generated entries fill the rest of the stage. Spelling stages are ordered
-  by word frequency, so stage 6 holds the common words and stage 12 the rarer
+  by HSK level and rank, so stage 6 holds the common words and stage 12 the rarer
   ones. Translation stages are ordered by how hard the English is to write:
   word count, subordinate clauses and commas.
 - Every English answer may appear once in the whole bank: the mistake counter
@@ -38,8 +38,8 @@ CACHE = sources.CACHE
 
 SPELL_STAGES = [6, 7, 8, 9, 10, 11, 12]
 SENT_STAGES = [13, 14, 15, 16, 17, 18]
-SPELL_PER_STAGE = 140
-SENT_PER_STAGE = 80
+SPELL_PER_STAGE = 280
+SENT_PER_STAGE = 120
 
 MAX_ACCEPTS = 2
 SENT_ACCEPTS = 3
@@ -514,6 +514,21 @@ def main() -> int:
 
     spell, pool_size, per_stage = build_spelling(frequency, wordnet, used_answers, used_prompts)
     print("spelling pool: %s entries, %s per stage" % (pool_size, per_stage))
+
+    hsk_levels = {chinese: level for level, _rank, chinese, _pos, _pinyin in sources.hsk_words()}
+    previous_band = None
+    bands = []
+    for stage in SPELL_STAGES:
+        levels = [hsk_levels[zh] for zh, _answer, _accepts in spell[stage] if zh in hsk_levels]
+        if not levels:
+            raise SystemExit("spelling stage %d has no HSK-graded entries" % stage)
+        band = (min(levels), max(levels))
+        if previous_band and (band[0] < previous_band[0] or band[1] < previous_band[1]):
+            raise SystemExit("spelling difficulty moves backwards at stage %d" % stage)
+        previous_band = band
+        bands.append("%d:HSK%d-%d" % (stage, band[0], band[1]))
+    print("spelling HSK bands: %s" % ", ".join(bands))
+
     sentences = build_sentences(frequency, used_answers, used_prompts)
 
     for stage in SPELL_STAGES:

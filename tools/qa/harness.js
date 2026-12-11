@@ -319,6 +319,9 @@ const commands = {
   localDictSize: function () {
     return { ok: Object.keys(app.localDict).length };
   },
+  localDictWords: function () {
+    return { ok: Object.keys(app.localDict).sort() };
+  },
 
   localKnown: function (args) {
     return { ok: Object.prototype.hasOwnProperty.call(app.localDict, args.word) };

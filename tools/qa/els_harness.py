@@ -125,7 +125,10 @@ class App:
         return self.call("exampleHtml", answer=answer, example=example, exampleZh=example_zh)["ok"]
 
     def local_dict_size(self) -> int:
-        return len(self.call("localDictSize")["ok"])
+        return int(self.call("localDictSize")["ok"])
+
+    def local_dict_words(self) -> List[str]:
+        return self.call("localDictWords")["ok"]
 
     def local_known(self, word: str) -> bool:
         return self.call("localKnown", word=word)["ok"]

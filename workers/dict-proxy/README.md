@@ -1,6 +1,6 @@
 # dict-proxy · 可选词典缓存代理
 
-> **已部署并接入前端。** 内置释义库覆盖题库 903 个可查词加 2,323 个高频词；这个 Worker 只服务库外词，走自定义域名 `https://dict.englisstudy.us.ci/`，国内直连可用。
+> **已部署并接入前端。** 内置释义库覆盖题库 1,556 个可查词与前 1.2 万高频词的合并集合（去重后 12,090 词，全部带中文释义）；这个 Worker 只服务库外词，走自定义域名 `https://dict.englisstudy.us.ci/`，国内直连可用。
 
 Deployed and wired into the app. The built-in library still answers every bank word offline; this worker only serves words the library does not know, through the custom domain `https://dict.englisstudy.us.ci/`, reachable from mainland China.
 
@@ -45,7 +45,7 @@ wrangler deploy
 
 1. 把自己的域名托管到 Cloudflare（NS 切换）；
 2. 在 Cloudflare 控制台给该 Worker 添加 Custom Domain；
-3. 自定义域名未生效之前，境内请求会失败——前端静默降级为无释义卡，**内置库覆盖的 3,226 个词完全不受影响**。
+3. 自定义域名未生效之前，境内请求会失败——前端静默降级为无释义卡，**内置库覆盖的 12,090 个词完全不受影响**。
 
 换句话说：在境内场景下，这个 Worker 永远只是锦上添花；真正的国内通道是构建期内联的内置释义库。
 
