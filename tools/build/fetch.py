@@ -17,11 +17,10 @@ WordNet    the lemma files, about 11 MB compressed. They tell the build which
 Tatoeba    the English and Mandarin sentence exports plus the link table between
            them. They supply the sentence pairs for the translation stages.
 
-ECDICT (https://github.com/skywind3000/ECDICT) carries the same kind of data
-plus exam tags, but its smallest release asset is 67 MB - a slow download for
-what CC-CEDICT already covers. The script still knows how to fetch it:
-
-    python tools/build/fetch.py --with-ecdict
+ECDICT (https://github.com/skywind3000/ECDICT, MIT) carries the same kind of data
+plus exam tags. The release assets are stardict/sqlite/mobi blobs, so the plain
+`ecdict.csv` from the repository root is fetched instead - raw.githubusercontent
+answers byte ranges, which is what the chunked downloader needs.
 """
 from __future__ import annotations
 
@@ -55,7 +54,7 @@ SOURCES = {
 }
 
 ECDICT = {
-    "ecdict.zip": "https://github.com/skywind3000/ECDICT/releases/download/1.0.28/ecdict-stardict-28.zip",
+    "ecdict.csv": "https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv",
 }
 
 CHUNK = 1 << 18

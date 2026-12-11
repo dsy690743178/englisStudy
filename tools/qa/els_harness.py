@@ -123,3 +123,16 @@ class App:
 
     def example_html(self, answer: str, example: str, example_zh: str = "") -> str:
         return self.call("exampleHtml", answer=answer, example=example, exampleZh=example_zh)["ok"]
+
+    def local_dict_size(self) -> int:
+        return len(self.call("localDictSize")["ok"])
+
+    def local_known(self, word: str) -> bool:
+        return self.call("localKnown", word=word)["ok"]
+
+    def local_entry(self, word: str) -> Optional[Dict[str, Any]]:
+        return self.call("localEntry", word=word)["ok"]
+
+    def lookup(self, word: str) -> Optional[Dict[str, Any]]:
+        """One definition lookup exactly as the app runs it (local library first)."""
+        return self.call("localLookup", word=word)["ok"]

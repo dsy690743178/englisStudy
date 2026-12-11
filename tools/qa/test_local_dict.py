@@ -1,0 +1,93 @@
+"""Invariants of the built-in definition library.
+
+The library is the first thing a lookup consults, so it must cover every word
+the app would send online, and every entry must render as a definition card
+without a network request.
+"""
+from __future__ import annotations
+
+import re
+
+import pytest
+
+AGES = range(1, 19)
+
+KNOWN_TAGS = {"zk", "gk", "cet4", "cet6", "ky", "toefl", "ielts", "gre"}
+
+
+def lookup_word(question) -> str:
+    """definitionWord() in the app: the word a lookup would actually query."""
+    raw = question["word"] if question["type"] == "emoji" else (
+        question["answer"] if question["type"] == "spell" else "")
+    word = str(raw or "").strip().lower()
+    if not word or " " in word:
+        return ""
+    cleaned = re.sub(r"[^a-z'-]", "", word)
+    return cleaned if cleaned == word else ""
+
+
+@pytest.fixture(scope="module")
+def lookup_words(app):
+    words = {}
+    for age in AGES:
+        for question in app.entries(age):
+            word = lookup_word(question)
+            if word:
+                words.setdefault(word, question["type"])
+    return words
+
+
+def test_the_library_covers_every_word_the_app_would_look_up(app, lookup_words):
+    assert lookup_words, "the bank offers no lookup words at all"
+    missing = sorted(word for word in lookup_words if not app.local_known(word))
+    assert not missing, (
+        "%d of %d lookup words have no built-in definition, e.g. %s" % (
+            len(missing), len(lookup_words), ", ".join(missing[:10])))
+
+
+def test_every_local_entry_renders_as_a_card(app, lookup_words):
+    for word in sorted(lookup_words):
+        entry = app.local_entry(word)
+        assert entry is not None, "%s: the library knows the word but offers no entry" % word
+        assert entry["word"] == word
+        assert entry["meanings"], "%s: an entry without meanings cannot render" % word
+        for meaning in entry["meanings"]:
+            assert meaning["lines"], "%s: a meaning without lines cannot render" % word
+            for line in meaning["lines"]:
+                assert line["text"], "%s: an empty definition line" % word
+
+
+def test_every_local_entry_carries_a_gloss(app, lookup_words):
+    """A Chinese-speaking learner reads the card: Chinese or English must show."""
+    for word in sorted(lookup_words):
+        entry = app.local_entry(word)
+        texts = [line["text"] for meaning in entry["meanings"] for line in meaning["lines"]]
+        assert any(texts), "%s: an entry with no gloss at all" % word
+
+
+def test_local_tags_are_from_the_known_set(app, lookup_words):
+    for word in sorted(lookup_words):
+        entry = app.local_entry(word)
+        unknown = set(entry["tags"]) - KNOWN_TAGS
+        assert not unknown, "%s: unknown exam tag(s) %s" % (word, sorted(unknown))
+
+
+def test_local_phonetics_look_like_phonetics(app, lookup_words):
+    for word in sorted(lookup_words):
+        entry = app.local_entry(word)
+        phonetic = entry["phonetic"]
+        assert phonetic == "" or phonetic.startswith("/"), (
+            "%s: phonetic %r is neither empty nor slashed" % (word, phonetic))
+
+
+def test_a_local_hit_needs_no_network(app):
+    """The sandbox has no fetch, so a resolved entry proves the library answered."""
+    entry = app.lookup("apple")
+    assert entry is not None, "the sandbox resolved no entry for apple"
+    assert entry["local"], "apple was not answered by the built-in library"
+
+
+def test_an_unknown_word_still_resolves_silently(app):
+    """Not in the library and no network available: null, never an error."""
+    assert app.lookup("qqzzxxww") is None
+    assert app.lookup("") is None

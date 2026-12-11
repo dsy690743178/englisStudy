@@ -36,3 +36,11 @@ tools/build/cache/
 # AI-generated picture experiments (not used in the published app)
 vibe_images/
 screenshot-*.png
+
+# Environment variables and secrets (防止 API Token 泄露)
+.env
+.env.local
+.dev.vars
+
+# Cloudflare Wrangler local cache
+.wrangler/

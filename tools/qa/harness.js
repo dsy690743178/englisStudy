@@ -78,6 +78,10 @@ const exportsBlock = [
   "    recordMistake: recordMistake,",
   "    collectMistakeQuestions: collectMistakeQuestions,",
   "    collectReviewQuestions: collectReviewQuestions,",
+  "    localDict: localDict,",
+  "    localDefinition: localDefinition,",
+  "    fetchDefinition: fetchDefinition,",
+  "    definitionWord: definitionWord,",
   "    setState: function (next) { state = next; },",
   "    getState: function () { return state; },",
   "    MAX_AGE: MAX_AGE",
@@ -312,6 +316,36 @@ const commands = {
     return { ok: out };
   },
 
+  localDictSize: function () {
+    return { ok: Object.keys(app.localDict).length };
+  },
+
+  localKnown: function (args) {
+    return { ok: Object.prototype.hasOwnProperty.call(app.localDict, args.word) };
+  },
+
+  localEntry: function (args) {
+    return { ok: app.localDefinition(args.word) };
+  },
+
+  /* One definition lookup, as the app runs it: the built-in library first,
+     then the cache, then a network call that never happens in the sandbox.
+     Resolves to the entry or null, so a local hit is provably request-free. */
+  localLookup: function (args) {
+    return app.fetchDefinition(args.word).then(function (entry) {
+      return { ok: entry ? {
+        word: entry.word,
+        phonetic: entry.phonetic || "",
+        local: !!entry.local,
+        pos: entry.meanings.length ? entry.meanings[0].partOfSpeech : "",
+        lines: entry.meanings.length
+          ? entry.meanings[0].lines.map(function (line) { return line.text; })
+          : [],
+        tags: entry.tags || []
+      } : null };
+    });
+  },
+
   bank: function () {
     const levels = [];
     Object.keys(app.wordDatabase).forEach(function (age) {
@@ -418,6 +452,14 @@ rl.on("line", function (line) {
     reply = handler(request);
   } catch (error) {
     reply = { error: String((error && error.message) || error) };
+  }
+  if (reply && typeof reply.then === "function") {
+    reply.then(function (settled) {
+      process.stdout.write(JSON.stringify(settled) + "\n");
+    }, function (error) {
+      process.stdout.write(JSON.stringify({ error: String((error && error.message) || error) }) + "\n");
+    });
+    return;
   }
   process.stdout.write(JSON.stringify(reply) + "\n");
 });

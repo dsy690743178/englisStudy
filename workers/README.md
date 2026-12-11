@@ -1,14 +1,14 @@
 # Workers · 微服务目录
 
-> **本目录只有文档，没有生产代码。** / Documentation only. No production code lives here yet.
+> **本目录目前只有 dict-proxy 一个服务**（代码就绪、未部署，见 `dict-proxy/README.md`）；其余仍是规划文档。/ `dict-proxy` is code-complete but not deployed; everything else here is documentation only.
 
-## 现在为什么是空的
+## 为什么几乎还是空的
 
-**中文**：应用本身是 `index.html` 一个文件，跑在 GitHub Pages 上，离线可用。Worker 是**可选增强**，不是必需品。在第一个真实需求出现之前写代码，只会造出没人调用的空壳。所以这里先只写清边界、额度与触发条件，等需求到了再落第一行代码。
+**中文**：应用本身是 `index.html` 一个文件，跑在 GitHub Pages 上，离线可用。Worker 是**可选增强**，不是必需品。dict-proxy 的代码已经写好（`workers/dict-proxy/`），因为它是三条迭代路线的第三步；但它尚未部署，部署也只在内置库之外的查词真的出现时才有价值。其余服务继续遵循「等真实需求出现再落第一行代码」。
 
-The app is a single `index.html` served by GitHub Pages and it works offline. A worker is an **optional enhancement**, not a requirement. Writing code before a real need shows up just produces an unused shell. This directory therefore documents the boundaries, the free tier and the trigger conditions first; the first line of code waits for the first real need.
+The app is a single `index.html` served by GitHub Pages and it works offline. A worker is an **optional enhancement**, not a requirement. The dict-proxy code is written (`workers/dict-proxy/`) because it was step three of the dictionary plan; it is not deployed, and deploying it only pays off once out-of-library lookups actually appear. Every other service waits for its first real need.
 
-**触发条件**：当且仅当出现「本来就必须联网、且在浏览器里直接调第三方已经明显不够用」的功能时，才写第一个 Worker。目前唯一接近这一条的是词典查询。
+**触发条件**：当且仅当出现「本来就必须联网、且在浏览器里直接调第三方已经明显不够用」的功能时，才写下一个 Worker。词典查询曾是最接近的一条，但内置释义库（见 dict-proxy 一节）已把题库词的查询变成零请求，Worker 降级为可选。
 
 ## 目标架构
 
@@ -18,7 +18,7 @@ The app is a single `index.html` served by GitHub Pages and it works offline. A 
    ├─ GitHub Pages (静态 / static)      ← index.html，全部学习功能，永远可离线
    │
    └─ Cloudflare Workers (本目录 / this directory)
-        ├─ dict-proxy      词典 API 代理：缓存、限流、规避 CORS   ← 优先级最高
+        ├─ dict-proxy      词典 API 代理：缓存、限流、规避 CORS   ← 代码在 dict-proxy/，未部署；仅服务内置库之外的词
         ├─ question-gen    动态出题（远期，属 Route D）
         └─ progress-sync   跨设备进度同步（远期）
 ```
@@ -65,10 +65,11 @@ The app is a single `index.html` served by GitHub Pages and it works offline. A 
 
 ## 规划中的服务
 
-### dict-proxy（优先级最高 / first）
+### dict-proxy（代码就绪，未部署 / code-complete, not deployed）
 
-- **解决的问题**：浏览器直连 Free Dictionary API 的 CORS 不稳定、同一个词重复请求没有缓存、第三方随时可能限流。
-- **做法**：一个 Worker 转发请求，用 KV 缓存已查过的词（读多写少，只在未命中时写）。返回结构与现有 `normalizeDictEntry()` 的期望一致，前端 `fetchDefinition()` 只需换一个 URL。
+- **现状**：2026-12 起释义改为「内置库优先」——`tools/build/build_dict.py` 在构建期把题库全部可查词（903 个）从 ECDICT 提取并冻结进 `index.html`，查词零请求、离线可用。在线 Free Dictionary API 只是内置库未收录词的兜底。
+- **剩余的问题**：只有当「内置库之外的词」被频繁查询时（例如未来题库外出现跟读、查生词功能），Worker 才重新有价值：一个 KV 缓存代理解决 CORS 不稳、重复请求与限流。
+- **做法（已写好）**：`dict-proxy/worker.js` —— KV 缓存已查过的词（读多写少，只在未命中时写），已知 miss（404）同样缓存，429 透传不缓存，上游故障返回 502。部署步骤与中国大陆网络注意事项见 `dict-proxy/README.md`。前端接入只需把 `index.html` 的 `DEF_API` 换成 Worker 的根路径 URL。
 - **明确不做**：不缓存进用户的 `els_state`，不改判分，不存个人信息。
 - **失败降级**：释义卡片不出现，其他一切照旧。
 - **前置条件**：第三方 API 的服务条款允许代理与缓存（接入前必须先核实）。
@@ -83,15 +84,16 @@ The app is a single `index.html` served by GitHub Pages and it works offline. A 
 - **触发条件**：用户明确提出跨设备同步需求时。
 - **不变的底线**：本地 `els_state` 仍是主副本，云端只是副本；同步失败不得影响学习。
 
-## 目录规划（等第一个需求时再建）
+## 目录规划
 
 ```
 workers/
   README.md            ← 本文件
-  dict-proxy/
-    worker.js          ← 一个文件，无框架
+  dict-proxy/          ← 已建，代码就绪未部署
+    worker.js
     wrangler.toml
-  ...
+    README.md
+  ...                  ← 其余服务等真实需求
 ```
 
 每个服务一个目录、一个入口文件、一份配置。不引入构建步骤，不引入共享的公共库——服务之间没有耦合，任何一个都可以单独删掉而不影响其他。

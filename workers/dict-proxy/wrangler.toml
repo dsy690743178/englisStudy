@@ -1,0 +1,9 @@
+name = "dict-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# The cache namespace. Create it once and paste its id here:
+#   wrangler kv namespace create DEFINITIONS
+[[kv_namespaces]]
+binding = "DEFINITIONS"
+id = "263cc5ea55f9416c9cdbde25eaa835ef"
