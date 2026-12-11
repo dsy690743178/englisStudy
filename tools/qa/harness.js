@@ -88,6 +88,10 @@ const exportsBlock = [
   "    classifyResultItem: classifyResultItem,",
   "    summarizeResultItems: summarizeResultItems,",
   "    answerDiffHtml: answerDiffHtml,",
+  "    cleanState: cleanState,",
+  "    makeBackup: makeBackup,",
+  "    parseBackup: parseBackup,",
+  "    certificateCopyText: certificateCopyText,",
   "    fetchDefinition: fetchDefinition,",
   "    definitionWord: definitionWord,",
   "    setState: function (next) { state = next; },",
@@ -226,7 +230,9 @@ function defaultState(age, mistakes) {
     currentAge: age,
     certName: "",
     graduated: false,
+    graduatedAt: 0,
     theme: "system",
+    lang: "bilingual",
     mistakes: mistakes || {}
   };
 }
@@ -381,6 +387,28 @@ const commands = {
 
   answerDiffHtml: function (args) {
     return { ok: app.answerDiffHtml(args.given, args.answer, args.side || "given") };
+  },
+
+  cleanState: function (args) {
+    return { ok: app.cleanState(args.raw) };
+  },
+
+  makeBackup: function (args) {
+    app.setState(args.state || defaultState(6, {}));
+    const backup = app.makeBackup();
+    app.setState(null);
+    return { ok: backup };
+  },
+
+  parseBackup: function (args) {
+    return { ok: app.parseBackup(args.text) };
+  },
+
+  certificateText: function (args) {
+    app.setState(args.state || defaultState(18, {}));
+    const text = app.certificateCopyText();
+    app.setState(null);
+    return { ok: text };
   },
 
   /* One definition lookup, as the app runs it: the built-in library first,

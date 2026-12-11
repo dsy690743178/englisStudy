@@ -160,6 +160,18 @@ class App:
     def answer_diff_html(self, given: str, answer: str, side: str = "given") -> str:
         return self.call("answerDiffHtml", given=given, answer=answer, side=side)["ok"]
 
+    def clean_state(self, raw: Any) -> Dict[str, Any]:
+        return self.call("cleanState", raw=raw)["ok"]
+
+    def make_backup(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        return self.call("makeBackup", state=state)["ok"]
+
+    def parse_backup(self, text: str) -> Optional[Dict[str, Any]]:
+        return self.call("parseBackup", text=text)["ok"]
+
+    def certificate_text(self, state: Dict[str, Any]) -> str:
+        return self.call("certificateText", state=state)["ok"]
+
     def lookup(self, word: str) -> Optional[Dict[str, Any]]:
         """One definition lookup exactly as the app runs it (local library first)."""
         return self.call("localLookup", word=word)["ok"]

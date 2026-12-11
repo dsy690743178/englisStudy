@@ -6,7 +6,7 @@ A single-file English learning game: start at age 1 with picture words, practise
 
 - 在线试玩 / Live demo: <https://dsy690743178.github.io/englisStudy/>
 - 单文件、零依赖、离线可用 / One file, no dependencies, works offline
-- 题库 3,091 题 / 3,091 questions · 221 项自动化测试 / 221 automated checks
+- 题库 3,091 题 / 3,091 questions · 249 项自动化测试 / 249 automated checks
 
 ## 技术架构 / Architecture
 
@@ -31,7 +31,7 @@ The front end is one static `index.html` served by GitHub Pages - free, no serve
 
 - **Study words / 学习** - unlimited practice drawn from your current stage. Nothing here changes your age, and a wrong answer lands in your review list. Within the current session, a missed question is queued for an immediate retry and returns before new random questions; the screen shows the session's unique wrong-question count, pending review count and mastery percentage. Saved future review dates are not forced into Study.
 - **Challenge / 挑战** - the graded paper, started from the primary button on the home screen. Finish it without a single mistake to move up one age. The result page adds an in-memory error analysis: accuracy by question type, close versus unfamiliar mistakes, spelling / missing / extra / look-alike / word-order categories, word-level differences, and one-click practice for each category. It never changes the save or the perfect-run rule.
-- **Study / 学习** - the home screen also has a secondary Study button above Challenge, both in one column with right arrows. Review, Lookup, Home and Reset live in the top-right Menu; Study and Challenge are available both at home and in the Menu.
+- **Study / 学习** - the home screen also has a secondary Study button above Challenge, both in one column with right arrows. Review, Lookup, Home, Backup & restore and Reset live in the top-right Menu; Study and Challenge are available both at home and in the Menu.
 
 The home screen also shows a quiet review hint when mistakes exist; it opens the Menu, where the Review entry shows the active count. There are no duplicate Challenge buttons or Challenge-ready reminders.
 
@@ -60,9 +60,9 @@ Themes: Auto / Light / Dark, applied before the first paint. Words and answers a
 
 ### 通过标准 / Passing
 
-**中文**：必须全对（20/20、15/15 或 10/10）才能升级。没有部分得分，也不记录"已考过"，答错的题照常进入错题本。18 岁全对即毕业，解锁可填写姓名的毕业证书。
+**中文**：必须全对（20/20、15/15 或 10/10）才能升级。没有部分得分，也不记录"已考过"，答错的题照常进入错题本。18 岁全对即毕业，解锁可填写姓名、保存图片和分享的毕业证书。
 
-A pass is a perfect run: your score must equal the paper length. Anything less leaves your age where it is - no partial credit, retry straight away - but the missed questions still update your review list. A perfect paper at age 18 graduates you and unlocks the certificate.
+A pass is a perfect run: your score must equal the paper length. Anything less leaves your age where it is - no partial credit, retry straight away - but the missed questions still update your review list. A perfect paper at age 18 graduates you and unlocks the certificate, which can be saved as an image or shared.
 
 ### 为什么试卷越来越短 / Why papers get shorter
 
@@ -184,11 +184,15 @@ Everything lives in `index.html`: inline `<style>`, markup, and one inline `<scr
 
 Open `index.html` in a modern browser. No server, install or build needed.
 
+启动时会先显示双语加载遮罩，等待题库与内置词典解析完成后再淡出，避免看到半加载的界面。
+
+A bilingual loading overlay covers the first render while the bank and built-in dictionary initialize, then fades out so a partially loaded interface is never shown.
+
 ## 质量检查 / Quality checks
 
-**中文**：`tools/qa` 提供 221 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统、内置词典库、挑战结果错误分析、学习模式会话复习与句子质量审查，包括错误分类、题型统计、差异高亮、文本转义、错题立即重现、掌握度统计、全库句子唯一性、人工锚点保留和已知低质量模式拦截。任何题库或判分改动后必须保持全绿。
+**中文**：`tools/qa` 提供 249 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统、内置词典库、挑战结果错误分析、学习模式会话复习、句子质量审查、进度备份与恢复、证书分享文字、启动遮罩与重置入口，包括错误分类、题型统计、差异高亮、文本转义、错题立即重现、掌握度统计、全库句子唯一性、人工锚点保留、已知低质量模式拦截、备份往返、损坏文件拒绝和原型键安全。任何题库或判分改动后必须保持全绿。
 
-`tools/qa` runs 221 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences, the built-in dictionary library, Challenge result analysis, in-session Study review and sentence quality, including error classification, per-type statistics, answer diffs, escaping, immediate retries, mastery tracking, bank-wide sentence uniqueness, curated-anchor preservation and known-bad-pattern rejection, and must stay green after any bank or grading change.
+`tools/qa` runs 249 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences, the built-in dictionary library, Challenge result analysis, in-session Study review, sentence quality, progress backup/restore, certificate text, the boot overlay and reset entry points, including error classification, per-type statistics, answer diffs, escaping, immediate retries, mastery tracking, bank-wide sentence uniqueness, curated-anchor preservation, known-bad-pattern rejection, backup round trips, malformed-file rejection and prototype-key safety, and must stay green after any bank or grading change.
 
 ```
 pip install -r tools/qa/requirements.txt
@@ -198,9 +202,19 @@ python tools/qa/report_bank.py    # 题库报表 / per-age bank report
 
 ## 存档与重置 / Save data and reset
 
-**中文**：进度保存在 `localStorage` 的单个键 `els_state` 中（年龄、证书姓名、毕业状态、主题、语言、错题——每道错题含错误次数、题目快照与下次复习时间）。读取时逐字段校验，损坏数据自动回退默认值；旧版本存档可正常迁移。`Reset` 与证书页的 `Start Over` 只删除这一个键；词典缓存是独立的可丢弃键，重置后保留。
+**中文**：进度保存在 `localStorage` 的单个键 `els_state` 中（年龄、证书姓名、毕业状态与日期、主题、语言、错题——每道错题含错误次数、题目快照与下次复习时间）。读取时逐字段校验，损坏数据自动回退默认值；旧版本存档可正常迁移。重置统一使用目录中的 `Reset`，只删除这一个键；词典缓存是独立的可丢弃键，重置后保留。
 
 Progress is stored in `localStorage` under a single key, `els_state`. Every field is validated on load and malformed data falls back to defaults; older saves migrate cleanly. `Reset` removes that one key; the definition cache (`els_def_cache`) is a separate, disposable key that survives a reset.
+
+### 进度备份与证书分享 / Progress backup and certificate sharing
+
+**中文**：目录中的「备份与恢复」可下载包含全部进度的 JSON 文件，也可选择文件恢复。恢复前会校验文件格式、版本和每个字段，并明确确认是否覆盖当前进度；无效或过大的文件不会改动存档。整个过程完全本地，不上传数据。
+
+毕业证书支持保存为高清 PNG、调用系统分享面板，或复制本地化证书文字。浏览器不支持文件分享时自动改为下载图片；复制不可用时会提示改用保存图片。证书图片由 Canvas 在本地生成，不依赖外部库或网络。
+
+The Menu's **Backup & restore** dialog downloads a JSON file containing all progress or restores one after format, version and field validation plus an explicit overwrite confirmation. Invalid or oversized files leave the save untouched. Everything stays local; no data is uploaded.
+
+The graduation certificate can be saved as a high-resolution PNG, sent through the system share sheet, or copied as localized text. When file sharing is unavailable it falls back to downloading the image; if copying is unavailable the UI suggests saving instead. Canvas renders the image locally with no external library or network request.
 
 ## 设计笔记 / Design notes
 

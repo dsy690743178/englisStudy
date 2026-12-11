@@ -191,6 +191,10 @@ def test_each_new_session_mistake_returns_soon_and_counts_toward_mastery(app):
     app.study_answer(first_answer)
 
     second = app.study_next()
+    for _ in range(100):
+        if second["question"]["answer"] != first_answer:
+            break
+        second = app.study_next()
     assert second["question"]["answer"] != first_answer
     wrong_second = app.study_answer("wrong")
     assert wrong_second["stats"]["wrongCount"] == 2

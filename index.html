@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="system">
+<html lang="en" class="is-booting" data-theme="system">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1000,7 +1000,67 @@
   }
   .cert-input-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .cert-input-row .text-input { flex: 1 1 220px; min-width: 0; }
+  .cert-date { margin-top: 10px; font-size: 0.76rem; color: var(--muted); }
+  .cert-share-row { display: flex; gap: 9px; flex-wrap: wrap; }
+  .cert-status { min-height: 1.2em; font-size: 0.76rem; color: var(--muted); }
   .cert-hint { font-size: 0.72rem; color: var(--muted); }
+
+  /* ---------- Boot / loading ---------- */
+  html.is-booting { overflow: hidden; }
+  html.is-booting .topbar,
+  html.is-booting .stage,
+  html.is-booting .foot { visibility: hidden; }
+  .boot-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--ink);
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+  }
+  .boot-overlay[hidden] { display: none !important; }
+  .boot-overlay.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+  .boot-panel { max-width: 420px; text-align: center; }
+  .boot-mark {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 18px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 700 1.35rem Georgia, "Times New Roman", serif;
+    box-shadow: 0 16px 34px -18px rgba(60, 48, 28, 0.55);
+  }
+  .boot-title { margin: 0 0 6px; font-size: 1.05rem; font-weight: 750; }
+  .boot-subtitle { margin: 0; color: var(--muted); font-size: 0.86rem; }
+  .boot-noscript { margin: 14px 0 0; color: var(--bad); font-size: 0.85rem; }
+  .boot-bar {
+    width: 180px;
+    height: 4px;
+    margin: 22px auto 0;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .boot-bar span {
+    display: block;
+    width: 35%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    animation: boot-slide 1s ease-in-out infinite;
+  }
+  @keyframes boot-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(286%); }
+  }
 
   /* ---------- Dialog / overlay ---------- */
   .overlay {
@@ -1015,6 +1075,24 @@
     animation: fade-in 0.18s ease both;
   }
   .overlay[hidden] { display: none !important; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 60;
+    width: max-content;
+    max-width: min(520px, calc(100vw - 32px));
+    padding: 11px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+    font-size: 0.82rem;
+    text-align: center;
+    transform: translateX(-50%);
+  }
+  .toast[hidden] { display: none !important; }
   .dialog {
     width: min(430px, 100%);
     background: var(--surface);
@@ -1036,6 +1114,18 @@
     line-height: 1.6;
     overflow-wrap: anywhere;
   }
+  .backup-summary {
+    margin-top: 14px;
+    padding: 11px 13px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+  .backup-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
+  .backup-status { min-height: 1.4em; margin-top: 12px; font-size: 0.78rem; color: var(--muted); }
   .dialog-actions {
     display: flex; justify-content: flex-end; gap: 9px; flex-wrap: wrap;
     margin-top: 22px;
@@ -1112,7 +1202,7 @@
     color: var(--muted);
     font-size: 0.82rem; font-weight: 700; text-align: left; white-space: nowrap;
   }
-  .nav-menu #navStudy, .nav-menu #resetBtn {
+  .nav-menu #navStudy, .nav-menu #navBackup, .nav-menu #resetBtn {
     margin-top: 5px; border-top: 1.5px solid var(--border); border-radius: 0 0 10px 10px;
   }
   .nav-menu button[hidden] { display: none; }
@@ -1149,10 +1239,21 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+    .boot-bar span { width: 100%; animation: none; }
   }
 </style>
 </head>
 <body>
+
+<div class="boot-overlay" id="bootOverlay" role="status" aria-live="polite" aria-busy="true">
+  <div class="boot-panel">
+    <div class="boot-mark" aria-hidden="true">ELS</div>
+    <p class="boot-title">正在加载英语人生模拟器…</p>
+    <p class="boot-subtitle">Loading English Life Simulator…</p>
+    <div class="boot-bar" aria-hidden="true"><span></span></div>
+    <noscript><p class="boot-noscript">请启用 JavaScript 后重新打开。<br>Enable JavaScript to use this app.</p></noscript>
+  </div>
+</div>
 
 <header class="topbar">
   <div class="brand" aria-hidden="true">
@@ -1188,6 +1289,7 @@
       <a href="lookup.html" id="navLookup">查单词 Lookup</a>
       <button type="button" class="nav-menu-action" id="navStudy" data-action="start-study">学习单词</button>
       <button type="button" class="nav-menu-action" id="navReview" data-action="open-review" hidden>复习题</button>
+      <button type="button" class="nav-menu-action" id="navBackup" data-action="open-backup">备份与恢复</button>
       <button type="button" class="nav-menu-action" id="resetBtn" data-action="reset"
               aria-label="Reset all progress">Reset</button>
     </div>
@@ -1222,12 +1324,34 @@
   </div>
 </div>
 
+<div class="overlay" id="backupOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="backupTitle" aria-describedby="backupHint">
+    <h2 id="backupTitle"></h2>
+    <p id="backupHint"></p>
+    <div class="backup-summary" id="backupSummary"></div>
+    <div class="backup-actions">
+      <button type="button" class="btn btn-primary" id="backupExport" data-action="backup-export"></button>
+      <button type="button" class="btn btn-soft" id="backupImport" data-action="backup-import"></button>
+      <input id="backupFile" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p class="backup-status" id="backupStatus" role="status" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-soft" id="backupClose" data-action="backup-close"></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
 <script>
 (function () {
   "use strict";
 
   /* ================= Storage & state ================= */
   var KEY = "els_state";
+  var BACKUP_FORMAT = "english-life-simulator";
+  var BACKUP_VERSION = 1;
+  var BACKUP_MAX_BYTES = 2 * 1024 * 1024;
   var MAX_AGE = 18;
   /* No mistake counter rises above this, whether it is written by recordMistake() or read from a save. */
   var MISTAKE_MAX = 5;
@@ -1323,8 +1447,16 @@
     stampAge:         ["· AGE %s", "· %s 岁"],
     certNameLabel:    ["Name on certificate", "证书姓名"],
     namePlaceholder:  ["Your Name", "你的姓名"],
-    startOverBtn:     ["Start Over", "重新开始"],
-    certNameHint:     ["Leave the name empty to show the default name. Start Over clears all progress.", "留空则显示默认姓名。重新开始将清除所有进度。"],
+    certNameHint:     ["Leave the name empty to show the default name. Reset is available in the Menu.", "留空则显示默认姓名。重置请使用目录中的「重置」。"],
+    certDate:         ["Graduated on %s", "毕业日期：%s"],
+    certDownload:     ["Save as image", "保存证书图片"],
+    certShare:        ["Share certificate", "分享证书"],
+    certCopy:         ["Copy certificate text", "复制证书文字"],
+    certImageReady:   ["Certificate image ready.", "证书图片已生成。"],
+    certImageFailed:  ["Could not create the certificate image. Please try again.", "证书图片生成失败，请重试。"],
+    certShared:       ["Certificate shared.", "证书已分享。"],
+    certCopied:       ["Certificate text copied.", "证书文字已复制。"],
+    certCopyFailed:   ["Copying is unavailable. Please save the image instead.", "当前环境无法复制，请改用保存图片。"],
 
     /* Study */
     backHome:         ["Back to home", "返回首页"],
@@ -1415,9 +1547,6 @@
     resetTitle:       ["Reset everything?", "重置所有内容？"],
     resetMessage:     ["This clears your age, mistakes, theme choice and certificate. You will start again at age %s.", "这将清除年龄、错题、主题和证书，你将从第 %s 岁重新开始。"],
     resetConfirm:     ["Reset", "重置"],
-    startOverTitle:   ["Start over from age %s?", "从第 %s 岁重新开始？"],
-    startOverMessage: ["This removes your graduation certificate and all progress. This cannot be undone.", "这将清除毕业证书和所有进度，此操作不可撤销。"],
-    startOverConfirm: ["Start Over", "重新开始"],
     exitQuizTitle:    ["Leave the Challenge?", "退出挑战？"],
     exitQuizMessage:  ["Your answers so far will be discarded. Mistakes already recorded stay in your review list.", "已作答的内容将被丢弃，已记录的错题会保留在错题本中。"],
     exitQuizConfirm:  ["Leave", "退出"],
@@ -1432,6 +1561,26 @@
     supportHint:      ["Scan the code with WeChat to send a tip.", "用微信扫一扫即可打赏。"],
     supportQrAlt:     ["WeChat Pay QR code", "微信支付收款二维码"],
     supportClose:     ["Close", "关闭"],
+
+    /* Progress backup */
+    navBackup:        ["Backup & restore", "备份与恢复"],
+    backupTitle:      ["Progress backup", "进度备份与恢复"],
+    backupHint:       ["Download a backup of your age, certificate and mistakes. Restoring replaces the progress on this device.", "下载包含等级、证书和错题的备份文件。恢复备份将替换当前设备上的进度。"],
+    backupSummary:    ["Age %s · %s mistake(s) · %s", "第 %s 岁 · %s 道错题 · %s"],
+    backupGraduated:  ["Graduated", "已毕业"],
+    backupLearning:   ["Learning", "学习中"],
+    backupExport:     ["Download backup", "下载备份"],
+    backupImport:     ["Restore backup", "恢复备份"],
+    backupClose:      ["Close", "关闭"],
+    backupExported:   ["Backup downloaded.", "备份已下载。"],
+    backupExportFail: ["Could not download the backup. Please try again.", "备份下载失败，请重试。"],
+    backupInvalid:    ["This is not a valid English Life Simulator backup.", "这不是有效的英语人生模拟器备份文件。"],
+    backupTooLarge:   ["This backup file is too large.", "备份文件过大。"],
+    backupReadFailed: ["Could not read this file. Please try another backup.", "无法读取此文件，请换一个备份重试。"],
+    restoreTitle:     ["Restore this backup?", "恢复这个备份？"],
+    restoreMessage:   ["Replace the current progress with age %s and %s mistake(s)? This cannot be undone.", "用第 %s 岁、%s 道错题的备份替换当前进度吗？此操作不可撤销。"],
+    restoreConfirm:   ["Restore", "恢复"],
+    restoreSuccess:   ["Progress restored.", "进度已恢复。"],
 
     /* Definition */
     definitionLoading:["Looking up", "正在查询"],
@@ -1516,6 +1665,7 @@
   var resultSeq = 0;
   var confirmCallback = null;
   var dialogFocusReturn = null;
+  var toastTimer = null;
   var viewFocusKey = "home";
   var studyQuestionSeq = 0;
 
@@ -1598,20 +1748,26 @@
       currentAge: 1,
       certName: "",
       graduated: false,
+      graduatedAt: 0,
       theme: "system",
       lang: "bilingual",
       mistakes: {}
     };
   }
 
-  function loadState() {
+  function isPlainObject(value) {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function setOwn(target, key, value) {
+    Object.defineProperty(target, key, {
+      value: value, enumerable: true, configurable: true, writable: true
+    });
+  }
+
+  function cleanState(parsed) {
     var clean = defaultState();
-    var raw = null;
-    try { raw = localStorage.getItem(KEY); } catch (err) { raw = null; }
-    if (!raw) { return clean; }
-    var parsed = null;
-    try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
-    if (!parsed || typeof parsed !== "object") { return clean; }
+    if (!isPlainObject(parsed)) { return clean; }
 
     if (typeof parsed.currentAge === "number" && parsed.currentAge % 1 === 0 &&
         parsed.currentAge >= 1 && parsed.currentAge <= MAX_AGE) {
@@ -1628,25 +1784,71 @@
     if (parsed.lang === "bilingual" || parsed.lang === "en" || parsed.lang === "zh") {
       clean.lang = parsed.lang;
     }
-    if (parsed.mistakes && typeof parsed.mistakes === "object" && !Array.isArray(parsed.mistakes)) {
+    if (isPlainObject(parsed.mistakes)) {
       var mistakes = {};
       var validMistakes = true;
       for (var key in parsed.mistakes) {
         if (!Object.prototype.hasOwnProperty.call(parsed.mistakes, key)) { continue; }
         var entry = cleanMistakeEntry(parsed.mistakes[key]);
         if (!entry) { validMistakes = false; break; }
-        if (entry.count > 0) { mistakes[key] = entry; }
+        if (entry.count > 0) { setOwn(mistakes, key, entry); }
       }
       if (validMistakes) { clean.mistakes = mistakes; }
     }
     /* Graduation only ever happens at the last stage, and the certificate says so.
        Without this a hand-edited save could show "Age: 1" beside "Graduated at age 18". */
-    if (clean.graduated) { clean.currentAge = MAX_AGE; }
+    if (clean.graduated) {
+      clean.currentAge = MAX_AGE;
+      if (typeof parsed.graduatedAt === "number" && isFinite(parsed.graduatedAt) && parsed.graduatedAt > 0) {
+        clean.graduatedAt = Math.min(parsed.graduatedAt, Date.now());
+      }
+    }
     return clean;
+  }
+
+  function loadState() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (err) { raw = null; }
+    if (!raw) { return defaultState(); }
+    try { return cleanState(JSON.parse(raw)); } catch (err) { return defaultState(); }
   }
 
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) { /* storage may be unavailable */ }
+  }
+
+  function makeBackup() {
+    return {
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(),
+      state: JSON.parse(JSON.stringify(state))
+    };
+  }
+
+  function validBackupState(raw) {
+    if (!isPlainObject(raw)) { return false; }
+    if (typeof raw.currentAge !== "number" || raw.currentAge % 1 !== 0 ||
+        raw.currentAge < 1 || raw.currentAge > MAX_AGE) { return false; }
+    if (typeof raw.certName !== "string" || raw.certName.length > CERT_NAME_MAX) { return false; }
+    if (typeof raw.graduated !== "boolean") { return false; }
+    if (typeof raw.graduatedAt !== "number" || !isFinite(raw.graduatedAt) || raw.graduatedAt < 0) { return false; }
+    if (raw.theme !== "light" && raw.theme !== "dark" && raw.theme !== "system") { return false; }
+    if (raw.lang !== "bilingual" && raw.lang !== "en" && raw.lang !== "zh") { return false; }
+    if (!isPlainObject(raw.mistakes)) { return false; }
+    for (var key in raw.mistakes) {
+      if (!Object.prototype.hasOwnProperty.call(raw.mistakes, key)) { continue; }
+      if (!cleanMistakeEntry(raw.mistakes[key])) { return false; }
+    }
+    return true;
+  }
+
+  function parseBackup(text) {
+    var parsed;
+    try { parsed = JSON.parse(text); } catch (err) { return null; }
+    if (!isPlainObject(parsed) || parsed.format !== BACKUP_FORMAT ||
+        parsed.version !== BACKUP_VERSION || !validBackupState(parsed.state)) { return null; }
+    return cleanState(parsed.state);
   }
 
   function mistakeKey(question) {
@@ -1794,9 +1996,9 @@
           var mergedSnap = previous.snap || snap;
           var mergedDue = Math.min(previous.dueAt, dueAt);
           if (mergedCount !== previous.count || mergedSnap !== previous.snap || mergedDue !== previous.dueAt) { changed = true; }
-          migrated[target] = { count: mergedCount, snap: mergedSnap, dueAt: mergedDue };
+          setOwn(migrated, target, { count: mergedCount, snap: mergedSnap, dueAt: mergedDue });
         } else {
-          migrated[target] = { count: count, snap: snap, dueAt: dueAt };
+          setOwn(migrated, target, { count: count, snap: snap, dueAt: dueAt });
         }
       }
       if (!changed) { return; }
@@ -1819,7 +2021,7 @@
     } else {
       count = Math.min(MISTAKE_MAX, count + 1);
     }
-    state.mistakes[key] = { count: count, snap: snapshotOf(question), dueAt: nextDue(count) };
+    setOwn(state.mistakes, key, { count: count, snap: snapshotOf(question), dueAt: nextDue(count) });
     save();
   }
 
@@ -1879,7 +2081,7 @@
   }
 
   function activeDialog() {
-    var ids = ["confirmOverlay", "supportOverlay"];
+    var ids = ["confirmOverlay", "supportOverlay", "backupOverlay"];
     for (var i = 0; i < ids.length; i++) {
       var overlay = document.getElementById(ids[i]);
       if (overlay && !overlay.hidden) { return overlay.querySelector('[role="dialog"]'); }
@@ -1978,6 +2180,108 @@
     restoreDialogFocus();
   }
 
+  function showToast(message) {
+    var toast = $("#toast");
+    if (!toast) { return; }
+    toast.textContent = message;
+    toast.hidden = false;
+    if (toastTimer) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { toast.hidden = true; }, 3200);
+  }
+
+  function downloadBlob(blob, filename) {
+    if (!blob || typeof URL === "undefined" || !URL.createObjectURL) { return false; }
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    return true;
+  }
+
+  function openBackup() {
+    dialogFocusReturn = document.activeElement;
+    $("#backupTitle").textContent = t("backupTitle");
+    $("#backupHint").textContent = t("backupHint");
+    $("#backupSummary").textContent = t("backupSummary", state.currentAge, countMistakes(),
+      t(state.graduated ? "backupGraduated" : "backupLearning"));
+    $("#backupExport").textContent = t("backupExport");
+    $("#backupImport").textContent = t("backupImport");
+    $("#backupClose").textContent = t("backupClose");
+    $("#backupStatus").textContent = "";
+    $("#backupFile").value = "";
+    $("#backupOverlay").hidden = false;
+    document.body.classList.add("modal-open");
+    setBackgroundInert(true);
+    $("#backupExport").focus();
+  }
+
+  function closeBackup() {
+    var overlay = $("#backupOverlay");
+    if (!overlay || overlay.hidden) { return; }
+    overlay.hidden = true;
+    document.body.classList.remove("modal-open");
+    setBackgroundInert(false);
+    restoreDialogFocus();
+  }
+
+  function exportProgress() {
+    try {
+      var blob = new Blob([JSON.stringify(makeBackup(), null, 2)], { type: "application/json" });
+      var ok = downloadBlob(blob, "english-life-simulator-backup.json");
+      $("#backupStatus").textContent = t(ok ? "backupExported" : "backupExportFail");
+      if (ok) { showToast(t("backupExported")); }
+    } catch (err) {
+      $("#backupStatus").textContent = t("backupExportFail");
+    }
+  }
+
+  function applyImportedState(imported) {
+    state = imported;
+    migrateMistakeKeys();
+    save();
+    studyState = null;
+    quizSession = null;
+    resultState = null;
+    view = state.graduated ? "certificate" : "home";
+    applyTheme();
+    render();
+    showToast(t("restoreSuccess"));
+  }
+
+  function requestRestore(imported) {
+    closeBackup();
+    openConfirm(
+      t("restoreTitle"),
+      t("restoreMessage", imported.currentAge, Object.keys(imported.mistakes).length),
+      t("restoreConfirm"),
+      function () { applyImportedState(imported); }
+    );
+  }
+
+  function readBackupFile(file) {
+    if (!file) { return; }
+    if (file.size > BACKUP_MAX_BYTES) {
+      $("#backupStatus").textContent = t("backupTooLarge");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var imported = parseBackup(String(reader.result || ""));
+      if (!imported) {
+        $("#backupStatus").textContent = t("backupInvalid");
+        return;
+      }
+      requestRestore(imported);
+    };
+    reader.onerror = function () { $("#backupStatus").textContent = t("backupReadFailed"); };
+    reader.readAsText(file);
+  }
+
   function setPageMenu(open, restoreFocus) {
     var toggle = $("#navToggle");
     var menu = $("#navMenu");
@@ -2037,6 +2341,11 @@
       navReview.hidden = reviewCount === 0;
       navReview.textContent = t("reviewBtn", reviewCount);
       navReview.disabled = actionsLocked;
+    }
+    var navBackup = $("#navBackup");
+    if (navBackup) {
+      navBackup.textContent = t("navBackup");
+      navBackup.disabled = !!quizSession;
     }
 
     var ageEl = $("#ageDisplay");
@@ -2291,11 +2600,42 @@
   }
 
   /* ================= Certificate ================= */
+  function graduationDateText() {
+    if (!state.graduatedAt) { return ""; }
+    var date = new Date(state.graduatedAt);
+    if (isNaN(date.getTime())) { return ""; }
+    try {
+      return date.toLocaleDateString(state.lang === "zh" ? "zh-CN" : "en-US", {
+        year: "numeric", month: "long", day: "numeric"
+      });
+    } catch (err) {
+      return date.toISOString().slice(0, 10);
+    }
+  }
+
+  function certificateCopyText() {
+    var name = (state.certName || "").trim() || t("namePlaceholder");
+    var date = graduationDateText();
+    var lines = [];
+    if (state.lang !== "zh") {
+      lines.push(UI.brandTitle[0], UI.certTitle[0], "", UI.certCertifies[0], name,
+        UI.certCompleted[0].replace("%s", MAX_AGE), UI.graduatedAge[0].replace("%s", MAX_AGE));
+      if (date) { lines.push(UI.certDate[0].replace("%s", date)); }
+    }
+    if (state.lang !== "en") {
+      lines.push(UI.brandTitle[1], UI.certTitle[1], "", UI.certCertifies[1], name,
+        UI.certCompleted[1].replace("%s", MAX_AGE), UI.graduatedAge[1].replace("%s", MAX_AGE));
+      if (date) { lines.push(UI.certDate[1].replace("%s", date)); }
+    }
+    return lines.join("\n");
+  }
+
   function renderCertificate() {
     var card = $("#appCard");
     if (!card) { return; }
     var placeholder = t("namePlaceholder");
     var name = (state.certName || "").trim() || placeholder;
+    var date = graduationDateText();
     card.setAttribute("aria-labelledby", "certTitle");
     card.innerHTML =
       '<div class="certificate">' +
@@ -2306,6 +2646,7 @@
           '<p class="cert-line">' + esc(t("certCertifies")) + '</p>' +
           '<div class="cert-name" id="certNameDisplay">' + esc(name) + '</div>' +
           '<p class="cert-line">' + esc(t("certCompleted", MAX_AGE)) + '</p>' +
+          (date ? '<p class="cert-date">' + esc(t("certDate", date)) + '</p>' : '') +
           '<div class="cert-footer">' +
             '<div class="cert-meta"><span>' + esc(t("graduatedAge", MAX_AGE)) + '</span><span>' + esc(t("perfectRun")) + '</span></div>' +
             '<div class="stamp" aria-hidden="true"><span>' + esc(t("stampTop")) + '</span><strong>' + esc(t("stampAge", MAX_AGE)) + '</strong></div>' +
@@ -2316,12 +2657,238 @@
           '<div class="cert-input-row">' +
             '<input class="text-input" id="certName" type="text" maxlength="48" autocomplete="off" ' +
               'placeholder="' + esc(placeholder) + '" value="' + esc(state.certName) + '">' +
-            '<button type="button" class="btn btn-soft" data-action="start-over">' + esc(t("startOverBtn")) + '</button>' +
           '</div>' +
+          '<div class="cert-share-row">' +
+            '<button type="button" class="btn btn-primary" data-action="cert-download">' + esc(t("certDownload")) + '</button>' +
+            '<button type="button" class="btn btn-soft" data-action="cert-share">' + esc(t("certShare")) + '</button>' +
+            '<button type="button" class="btn btn-soft" data-action="cert-copy">' + esc(t("certCopy")) + '</button>' +
+          '</div>' +
+          '<p class="cert-status" id="certStatus" role="status" aria-live="polite"></p>' +
           '<p class="cert-hint">' + esc(t("certNameHint")) + '</p>' +
         '</div>' +
       '</div>';
     focusView("certificate", "#certTitle");
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    var lines = [];
+    var tokens = String(text).match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*\s*|[\s\S]/g) || [];
+    var line = "";
+    for (var i = 0; i < tokens.length; i++) {
+      var token = tokens[i];
+      if (ctx.measureText(line + token).width <= maxWidth) {
+        line += token;
+        continue;
+      }
+      if (line.trim()) { lines.push(line.trim()); }
+      if (ctx.measureText(token).width > maxWidth) {
+        var piece = "";
+        for (var c = 0; c < token.length; c++) {
+          if (piece && ctx.measureText(piece + token.charAt(c)).width > maxWidth) {
+            lines.push(piece);
+            piece = "";
+          }
+          piece += token.charAt(c);
+        }
+        line = piece;
+      } else {
+        line = token.trimStart();
+      }
+    }
+    if (line.trim()) { lines.push(line.trim()); }
+    return lines;
+  }
+
+  function drawCanvasLines(ctx, lines, x, y, lineHeight) {
+    for (var i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], x, y + i * lineHeight);
+    }
+    return y + lines.length * lineHeight;
+  }
+
+  function drawCertificate() {
+    var canvas = document.createElement("canvas");
+    canvas.width = 1400;
+    canvas.height = 1000;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) { return null; }
+    var gold = "#b8892d";
+    var ink = "#2c261c";
+    var muted = "#746955";
+    var serif = 'Georgia, "Times New Roman", "Noto Serif SC", "Microsoft YaHei", serif';
+    var sans = '"Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif';
+    var name = (state.certName || "").trim() || t("namePlaceholder");
+    var date = graduationDateText();
+    var bilingual = state.lang === "bilingual";
+    var chinese = state.lang === "zh";
+
+    ctx.fillStyle = "#fff9ec";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(40, 40, 1320, 920);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(58, 58, 1284, 884);
+    ctx.setLineDash([8, 7]);
+    ctx.strokeRect(72, 72, 1256, 856);
+    ctx.setLineDash([]);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = gold;
+    ctx.font = '600 22px ' + sans;
+    ctx.fillText(bilingual ? UI.brandTitle[1] + " · " + UI.brandTitle[0] : UI.brandTitle[chinese ? 1 : 0], 700, 126);
+    ctx.fillStyle = ink;
+    ctx.font = '52px ' + serif;
+    var titleLines = bilingual ? [UI.certTitle[1], UI.certTitle[0]] : [UI.certTitle[chinese ? 1 : 0]];
+    for (var tIndex = 0; tIndex < titleLines.length; tIndex++) {
+      ctx.font = (bilingual && tIndex === 1 ? '34px ' : '52px ') + serif;
+      ctx.fillText(titleLines[tIndex], 700, 196 + tIndex * 50);
+    }
+    var ruleY = bilingual ? 272 : 244;
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(610, ruleY);
+    ctx.lineTo(790, ruleY);
+    ctx.stroke();
+
+    ctx.fillStyle = muted;
+    ctx.font = '25px ' + serif;
+    ctx.fillText(bilingual ? UI.certCertifies[1] + " · " + UI.certCertifies[0] : UI.certCertifies[chinese ? 1 : 0], 700, 330);
+    ctx.fillStyle = "#8a5a18";
+    var nameSize = 72;
+    ctx.font = nameSize + "px " + serif;
+    while (ctx.measureText(name).width > 1050 && nameSize > 18) {
+      nameSize -= 2;
+      ctx.font = nameSize + "px " + serif;
+    }
+    ctx.fillText(name, 700, 420);
+
+    ctx.fillStyle = ink;
+    var y = 492;
+    var completed = bilingual ? [UI.certCompleted[1], UI.certCompleted[0]] : [UI.certCompleted[chinese ? 1 : 0]];
+    for (var i = 0; i < completed.length; i++) {
+      ctx.font = (bilingual && i === 1 ? '23px ' : '26px ') + serif;
+      var lines = wrapCanvasText(ctx, completed[i].replace("%s", MAX_AGE), 1040);
+      y = drawCanvasLines(ctx, lines, 700, y, 38) + 10;
+    }
+    if (date) {
+      ctx.fillStyle = muted;
+      ctx.font = '23px ' + sans;
+      ctx.fillText((chinese ? UI.certDate[1] : UI.certDate[0]).replace("%s", date), 700, y + 18);
+      y += 36;
+    }
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = muted;
+    ctx.font = '23px ' + serif;
+    var meta = bilingual ? [UI.graduatedAge[1], UI.graduatedAge[0]] : [UI.graduatedAge[chinese ? 1 : 0]];
+    for (var m = 0; m < meta.length; m++) {
+      ctx.fillText(meta[m].replace("%s", MAX_AGE), 150, 782 + m * 34);
+    }
+    ctx.font = '20px ' + serif;
+    ctx.fillText(bilingual ? UI.perfectRun[1] + " · " + UI.perfectRun[0] : UI.perfectRun[chinese ? 1 : 0], 150, 870);
+
+    ctx.save();
+    ctx.translate(1170, 790);
+    ctx.rotate(-0.22);
+    ctx.strokeStyle = gold;
+    ctx.fillStyle = gold;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 88, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 76, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.font = '600 15px ' + serif;
+    ctx.fillText(bilingual ? "ELS · 18" : (chinese ? "英语人生模拟器" : "ENGLISH LIFE SIMULATOR"), 0, -6, 130);
+    ctx.font = '22px ' + serif;
+    ctx.fillText((chinese ? UI.stampAge[1] : UI.stampAge[0]).replace("%s", MAX_AGE), 0, 28);
+    ctx.restore();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = gold;
+    ctx.font = '18px ' + sans;
+    ctx.fillText(bilingual ? UI.brandTitle[1] + " · " + UI.brandTitle[0] : UI.brandTitle[chinese ? 1 : 0], 700, 936);
+    return canvas;
+  }
+
+  function certificateFilename() {
+    var name = (state.certName || "graduate").trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 40);
+    return "english-life-simulator-certificate-" + (name || "graduate") + ".png";
+  }
+
+  function certificateImageBlob() {
+    return new Promise(function (resolve, reject) {
+      var canvas = drawCertificate();
+      if (!canvas) { reject(new Error("canvas unavailable")); return; }
+      canvas.toBlob(function (blob) {
+        if (blob) { resolve(blob); } else { reject(new Error("image unavailable")); }
+      }, "image/png");
+    });
+  }
+
+  function setCertStatus(key) {
+    var status = $("#certStatus");
+    if (status) { status.textContent = t(key); }
+  }
+
+  function saveCertificateImage() {
+    return certificateImageBlob().then(function (blob) {
+      if (!downloadBlob(blob, certificateFilename())) { throw new Error("download unavailable"); }
+      setCertStatus("certImageReady");
+      showToast(t("certImageReady"));
+    }).catch(function () { setCertStatus("certImageFailed"); });
+  }
+
+  function shareCertificateImage() {
+    return certificateImageBlob().then(function (blob) {
+      var filename = certificateFilename();
+      if (navigator.share && typeof File !== "undefined" &&
+          (!navigator.canShare || navigator.canShare({ files: [new File([blob], filename, { type: "image/png" })] }))) {
+        var file = new File([blob], filename, { type: "image/png" });
+        return navigator.share({ files: [file], title: t("certTitle"), text: certificateCopyText() })
+          .then(function () { setCertStatus("certShared"); showToast(t("certShared")); })
+          .catch(function (err) {
+            if (err && err.name === "AbortError") { return; }
+            if (!downloadBlob(blob, filename)) { throw err; }
+            setCertStatus("certImageReady");
+            showToast(t("certImageReady"));
+          });
+      }
+      if (!downloadBlob(blob, filename)) { throw new Error("download unavailable"); }
+      setCertStatus("certImageReady");
+      showToast(t("certImageReady"));
+    }).catch(function () { setCertStatus("certImageFailed"); });
+  }
+
+  function copyCertificateText() {
+    var text = certificateCopyText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () {
+        setCertStatus("certCopied");
+        showToast(t("certCopied"));
+      }).catch(function () { copyCertificateFallback(text); });
+    }
+    copyCertificateFallback(text);
+  }
+
+  function copyCertificateFallback(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    var copied = false;
+    try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
+    area.remove();
+    setCertStatus(copied ? "certCopied" : "certCopyFailed");
+    if (copied) { showToast(t("certCopied")); }
   }
 
   /* ================= Word database (ages 1-18) ================= */
@@ -3294,6 +3861,7 @@
 
     if (passed && state.currentAge >= MAX_AGE) {
       state.graduated = true;
+      state.graduatedAt = Date.now();
     } else if (passed) {
       state.currentAge = Math.min(MAX_AGE, state.currentAge + 1);
     }
@@ -4054,15 +4622,6 @@
     );
   }
 
-  function requestStartOver() {
-    openConfirm(
-      t("startOverTitle", 1),
-      t("startOverMessage"),
-      t("startOverConfirm"),
-      resetAll
-    );
-  }
-
   function resetAll() {
     try { localStorage.removeItem(KEY); } catch (err) { /* storage may be unavailable */ }
     state = defaultState();
@@ -4087,7 +4646,6 @@
         $("#navToggle").focus();
         requestReset();
         break;
-      case "start-over": requestStartOver(); break;
       case "open-review": setPageMenu(false); openReview(); break;
       case "review-practice": practiseReviewList(true); break;
       case "review-practice-all": practiseReviewList(false); break;
@@ -4114,6 +4672,13 @@
       case "confirm-ok": runConfirm(); break;
       case "show-support": openSupport(); break;
       case "support-close": closeSupport(); break;
+      case "open-backup": setPageMenu(false); $("#navToggle").focus(); openBackup(); break;
+      case "backup-close": closeBackup(); break;
+      case "backup-export": exportProgress(); break;
+      case "backup-import": $("#backupFile").click(); break;
+      case "cert-download": saveCertificateImage(); break;
+      case "cert-share": shareCertificateImage(); break;
+      case "cert-copy": copyCertificateText(); break;
     }
   }
 
@@ -4136,7 +4701,13 @@
     state.certName = value;
     save();
     var display = $("#certNameDisplay");
-    if (display) { display.textContent = value.trim() || "Your Name"; }
+    if (display) { display.textContent = value.trim() || t("namePlaceholder"); }
+  });
+
+  $("#backupFile").addEventListener("change", function (event) {
+    var file = event.target.files && event.target.files[0];
+    readBackupFile(file);
+    event.target.value = "";
   });
 
   document.addEventListener("keydown", function (event) {
@@ -4167,13 +4738,15 @@
   function closeAnyDialog() {
     var supportOverlay = $("#supportOverlay");
     if (supportOverlay && !supportOverlay.hidden) { closeSupport(); return true; }
+    var backupOverlay = $("#backupOverlay");
+    if (backupOverlay && !backupOverlay.hidden) { closeBackup(); return true; }
     var confirmOverlay = $("#confirmOverlay");
     if (confirmOverlay && !confirmOverlay.hidden) { closeConfirm(); return true; }
     return false;
   }
 
   (function bindOverlayDismiss() {
-    var pairs = [["supportOverlay", closeSupport], ["confirmOverlay", closeConfirm]];
+    var pairs = [["supportOverlay", closeSupport], ["backupOverlay", closeBackup], ["confirmOverlay", closeConfirm]];
     for (var i = 0; i < pairs.length; i++) {
       (function (id, close) {
         var overlay = document.getElementById(id);
@@ -4186,12 +4759,30 @@
   })();
 
   /* ================= Boot ================= */
+  function finishBoot() {
+    var root = document.documentElement;
+    var overlay = document.getElementById("bootOverlay");
+    root.classList.remove("is-booting");
+    if (overlay) {
+      overlay.setAttribute("aria-busy", "false");
+      overlay.classList.add("is-leaving");
+      setTimeout(function () { overlay.hidden = true; }, 240);
+    }
+    var heading = document.getElementById("cardTitle") || document.getElementById("certTitle");
+    if (heading && document.activeElement === document.body) { heading.focus(); }
+  }
+
   state = loadState();
   migrateMistakeKeys();
   loadDefCache();
   applyTheme();
   render();
   bindNetworkWatch();
+  if (typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(finishBoot);
+  } else {
+    setTimeout(finishBoot, 0);
+  }
 })();
 </script>
 </body>
