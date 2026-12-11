@@ -1,8 +1,8 @@
 # dict-proxy · 可选词典缓存代理
 
-> **代码已就绪，尚未部署。** 内置释义库已覆盖题库全部 903 个可查词，这个 Worker 只服务库外词——在它部署之前，应用的一切功能照旧。
+> **已部署并接入前端。** 内置释义库仍覆盖题库全部 903 个可查词；这个 Worker 只服务库外词，走自定义域名 `https://dict.englisstudy.us.ci/`，国内直连可用。
 
-The code is ready but not deployed. The built-in library already answers every bank word offline; this worker only ever serves words the library does not know. Until it is deployed, nothing in the app changes.
+Deployed and wired into the app. The built-in library still answers every bank word offline; this worker only serves words the library does not know, through the custom domain `https://dict.englisstudy.us.ci/`, reachable from mainland China.
 
 ## 它解决什么
 
@@ -41,20 +41,20 @@ wrangler deploy
 
 ## 中国大陆网络注意事项
 
-`*.workers.dev` 域名在境内**长期被墙**。要让境内用户真正用上这个代理，必须绑定自定义域名：
+`*.workers.dev` 域名在境内**长期被墙**（`dict-proxy.dsyenglishstudy.workers.dev` 直连超时）。要让境内用户真正用上这个代理，必须绑定自定义域名——本服务已绑定 `dict.englisstudy.us.ci`，实测国内直连正常返回 JSON。
 
-1. 把一个自己的域名托管到 Cloudflare（NS 切换）；
-2. 在 Cloudflare 控制台给该 Worker 添加 Custom Domain（如 `dict.你的域名`）；
-3. 未绑定之前，境内用户对 Worker 的请求会失败——前端静默降级为无释义卡，**内置库覆盖的 903 个题库词完全不受影响**。
+1. 把自己的域名托管到 Cloudflare（NS 切换）；
+2. 在 Cloudflare 控制台给该 Worker 添加 Custom Domain；
+3. 自定义域名未生效之前，境内请求会失败——前端静默降级为无释义卡，**内置库覆盖的 903 个题库词完全不受影响**。
 
 换句话说：在境内场景下，这个 Worker 永远只是锦上添花；真正的国内通道是构建期内联的内置释义库。
 
-## 前端接入（部署后才做）
+## 前端接入（已接入）
 
-`index.html` 只改一个常量（[index.html:3033](../../index.html)）：
+`index.html` 只改一个常量（[index.html](../../index.html)）：
 
 ```js
-var DEF_API = "https://dict-proxy.example.workers.dev/";
+var DEF_API = "https://dict.englisstudy.us.ci/";
 ```
 
 注意结尾是**根路径**：前端拼请求的方式是 `DEF_API + encodeURIComponent(word)`，而 Worker 把整个路径当作单词，所以不要保留 `/api/v2/entries/en/` 这段路径。缓存与限流行为由 Worker 负责，前端代码零改动。

@@ -118,9 +118,9 @@ The English for a Chinese prompt is chosen by a score (frequency, sense distance
 
 ## 词典释义 / Word meanings
 
-**中文**：学习模式答对后，应用显示释义卡（音标、词性、英文释义、中文释义、考试标签）。释义先查**内置词典库**——构建期从 ECDICT 提取题库全部 903 个可查单词的释义，冻结进 `index.html`，因此查词零网络请求、离线可用。内置库未收录的词才走 Free Dictionary API 在线兜底（境内可能不可达，失败静默）。完全可选：仅查单词、本地缓存且限流，绝不影响进度数据。
+**中文**：学习模式答对后，应用显示释义卡（音标、词性、英文释义、中文释义、考试标签）。释义先查**内置词典库**——构建期从 ECDICT 提取题库全部 903 个可查单词的释义，冻结进 `index.html`，因此查词零网络请求、离线可用。内置库未收录的词才走自建 dict-proxy 代理（自定义域名 `dict.englisstudy.us.ci`，KV 缓存，上游为 Free Dictionary API）：每次请求限时 1.5 秒，超时、被拦截或失败一律静默降级回本地库，不弹窗、不报错、不阻塞界面。完全可选：仅查单词、本地缓存且限流，绝不影响进度数据。
 
-After a correct answer in Study, the app shows a definition card (phonetic, part of speech, English definition, Chinese gloss, exam tags). Lookups hit the **built-in library** first - every one of the 903 single words a learner can query was extracted from ECDICT at build time and frozen into `index.html`, so a card costs no request and works offline. Only words the library does not know fall back to the [Free Dictionary API](https://dictionaryapi.dev), which may be unreachable from mainland China and always fails silently. This is an extra, never a requirement: only single words are looked up, results are cached in a separate key (`els_def_cache`), and a lookup can never change the save.
+After a correct answer in Study, the app shows a definition card (phonetic, part of speech, English definition, Chinese gloss, exam tags). Lookups hit the **built-in library** first - every one of the 903 single words a learner can query was extracted from ECDICT at build time and frozen into `index.html`, so a card costs no request and works offline. Only words the library does not know fall back to the self-hosted dict-proxy (`dict.englisstudy.us.ci`, KV-cached, upstream [Free Dictionary API](https://dictionaryapi.dev)): every request is abandoned after 1.5 s, and a timeout, a block or any failure falls back silently to the built-in library - no alert, no console error, nothing that blocks the page. This is an extra, never a requirement: only single words are looked up, results are cached in a separate key (`els_def_cache`), and a lookup can never change the save.
 
 内置库由 `tools/build/build_dict.py` 生成（数据源 [ECDICT](https://github.com/skywind3000/ECDICT)，MIT 许可），构建幂等：
 

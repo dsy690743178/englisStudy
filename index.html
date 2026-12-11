@@ -3030,7 +3030,8 @@
   var DEF_CACHE_MAX = 160;
   var DEF_NETWORK_BUDGET = 12;   /* real requests per page load; cache hits are free */
   var DEF_RESULT_LIMIT = 5;
-  var DEF_API = "https://api.dictionaryapi.dev/api/v2/entries/en/";
+  var DEF_API = "https://dict.englisstudy.us.ci/";   /* the dict-proxy worker, KV-cached */
+  var DEF_TIMEOUT_MS = 1500;       /* a blocked or slow proxy must never hold the page */
   var defCache = {};
   var defCacheDirty = false;
   var defNetworkLeft = DEF_NETWORK_BUDGET;
@@ -3119,9 +3120,14 @@
     var local = localDefinition(key);
     if (local) { return Promise.resolve(local); }
     if (Object.prototype.hasOwnProperty.call(defCache, key)) { return Promise.resolve(defCache[key]); }
-    if (defNetworkLeft <= 0 || typeof fetch !== "function") { return Promise.resolve(null); }
+    if (defNetworkLeft <= 0 || typeof fetch !== "function" ||
+        typeof AbortController !== "function") { return Promise.resolve(null); }
     defNetworkLeft -= 1;
-    return fetch(DEF_API + encodeURIComponent(key))
+    /* The proxy can be blocked or slow; the lookup is abandoned after the timeout
+       instead of leaving a spinner on screen. */
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, DEF_TIMEOUT_MS);
+    return fetch(DEF_API + encodeURIComponent(key), { signal: controller.signal })
       .then(function (response) {
         if (!response) { return { retry: true }; }
         /* A rate-limited request is not cached, so the word can be looked up later. */
@@ -3137,7 +3143,12 @@
         persistDefCache();
         return entry;
       })
-      .catch(function () { return null; });   /* offline, blocked or CORS: stay silent */
+      .catch(function () { return null; })   /* offline, blocked, timed out or CORS: stay silent */
+      .then(function (entry) {
+        clearTimeout(timer);
+        /* Silent fallback to the built-in library, so a failed lookup never costs a card. */
+        return entry || localDefinition(key) || null;
+      });
   }
 
   function definitionHtml(entry) {
