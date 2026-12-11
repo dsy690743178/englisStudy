@@ -1,8 +1,10 @@
-"""Spaced review: when a missed question comes back.
+"""Spaced review and in-session study review.
 
 A mistake carries the date it is next due. A wrong answer asks for a quick
 return, a right answer pushes the encounter out, and a question scheduled for
-later never takes a review slot in a Challenge.
+later never takes a review slot in a Challenge. Study keeps its own lighter
+queue: a question missed in the current session returns soon, without pulling
+future saved mistakes into practice or changing the Challenge rules.
 """
 from __future__ import annotations
 
@@ -131,3 +133,97 @@ def test_a_paper_still_holds_its_planned_length_with_scheduled_mistakes(app):
     for paper in app.papers(8, count=3, mistakes=mistakes):
         assert len(paper) == plan["total"], "a paper must not shrink when a question is not due"
         assert all(question["answer"] != "not-in-the-bank" for question in paper)
+
+
+def test_plain_study_does_not_force_future_saved_mistakes_into_practice(app):
+    later = now_ms() + 10 * DAY_MS
+    room = app.study(age=6, mistakes=seed(app, "not-in-the-bank", 3, later))
+    assert room["question"]["answer"] != "not-in-the-bank"
+    assert room["stats"] == {
+        "wrongCount": 0,
+        "seenCount": 0,
+        "masteredCount": 0,
+        "mastery": 0,
+        "pendingCount": 0,
+    }
+
+
+def test_a_wrong_study_answer_is_the_next_question_and_then_masters(app):
+    room = app.study(age=6)
+    answer = room["question"]["answer"]
+
+    wrong = app.study_answer("definitely not the answer")
+    assert wrong["correct"] is False
+    assert wrong["stats"]["wrongCount"] == 1
+    assert wrong["stats"]["pendingCount"] == 1
+    assert wrong["stats"]["mastery"] == 0
+    assert 'class="study-stat"' in wrong["statsHtml"]
+    assert "错题" in wrong["statsHtml"] and "掌握度" in wrong["statsHtml"]
+
+    repeat = app.study_next()
+    assert repeat["qid"] != room["qid"]
+    assert repeat["question"]["answer"] == answer
+
+    right = app.study_answer(answer)
+    assert right["correct"] is True
+    assert right["stats"]["wrongCount"] == 1
+    assert right["stats"]["pendingCount"] == 0
+    assert right["stats"]["masteredCount"] == 1
+    assert right["stats"]["mastery"] == 100
+
+
+def test_repeating_a_wrong_study_answer_does_not_inflate_the_wrong_count(app):
+    room = app.study(age=6)
+    app.study_answer("wrong once")
+    app.study_next()
+    wrong_again = app.study_answer("wrong twice")
+    assert wrong_again["stats"]["wrongCount"] == 1
+    assert wrong_again["stats"]["seenCount"] == 1
+    assert wrong_again["stats"]["pendingCount"] == 1
+
+
+def test_each_new_session_mistake_returns_soon_and_counts_toward_mastery(app):
+    room = app.study(seed=[question("apple"), question("banana")])
+    first_answer = room["question"]["answer"]
+
+    app.study_answer("wrong")
+    assert app.study_next()["question"]["answer"] == first_answer
+    app.study_answer(first_answer)
+
+    second = app.study_next()
+    assert second["question"]["answer"] != first_answer
+    wrong_second = app.study_answer("wrong")
+    assert wrong_second["stats"]["wrongCount"] == 2
+    assert wrong_second["stats"]["masteredCount"] == 1
+    assert wrong_second["stats"]["mastery"] == 50
+    assert wrong_second["stats"]["pendingCount"] == 1
+    assert app.study_next()["question"]["answer"] == second["question"]["answer"]
+
+
+def test_a_mastered_question_can_become_unmastered_when_missed_again(app):
+    room = app.study(seed=[question("apple")])
+    assert app.study_answer("apple")["stats"]["mastery"] == 100
+    app.study_next()
+    wrong = app.study_answer("appl")
+    assert wrong["stats"]["wrongCount"] == 1
+    assert wrong["stats"]["masteredCount"] == 0
+    assert wrong["stats"]["mastery"] == 0
+    assert wrong["stats"]["pendingCount"] == 1
+
+
+def test_emoji_study_uses_the_same_repeat_and_mastery_rules(app):
+    room = app.study(age=1)
+    question_data = room["question"]
+    wrong_value = next(value for value in question_data["options"] if value != question_data["answer"])
+
+    wrong = app.study_emoji(wrong_value)
+    assert wrong["correct"] is False
+    assert wrong["stats"]["wrongCount"] == 1
+    assert wrong["stats"]["pendingCount"] == 1
+
+    repeat = app.study_next()
+    assert repeat["question"]["answer"] == question_data["answer"]
+    right = app.study_emoji(question_data["answer"])
+    assert right["correct"] is True
+    assert right["stats"]["pendingCount"] == 0
+    assert right["stats"]["mastery"] == 100

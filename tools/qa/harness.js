@@ -72,8 +72,11 @@ const exportsBlock = [
   "    buildEmojiOptions: buildEmojiOptions,",
   "    exampleHtml: exampleHtml,",
   "    startStudy: startStudy,",
+  "    newStudyQuestion: newStudyQuestion,",
   "    submitStudy: submitStudy,",
+  "    handleStudyEmoji: handleStudyEmoji,",
   "    getStudyState: function () { return studyState; },",
+  "    studyStatsSnapshot: studyStatsSnapshot,",
   "    cleanMistakeEntry: cleanMistakeEntry,",
   "    recordMistake: recordMistake,",
   "    collectMistakeQuestions: collectMistakeQuestions,",
@@ -225,6 +228,30 @@ function defaultState(age, mistakes) {
     graduated: false,
     theme: "system",
     mistakes: mistakes || {}
+  };
+}
+
+function studySnapshot() {
+  const state = app.getStudyState();
+  const question = state ? state.question : null;
+  return {
+    question: question ? {
+      type: question.type,
+      word: question.word || "",
+      zh: question.zh || "",
+      answer: question.answer,
+      accept: question.accept || [],
+      options: question.options || [],
+      optionWords: question.optionWords || [],
+      example: question.example || "",
+      exampleZh: question.exampleZh || ""
+    } : null,
+    qid: state ? state.qid : null,
+    correct: state ? state.correct : false,
+    stats: state ? app.studyStatsSnapshot() : null,
+    statsHtml: elementFor("studyStats").innerHTML,
+    card: elementFor("appCard").innerHTML,
+    answerArea: elementFor("studyAnswerArea").innerHTML
   };
 }
 
@@ -428,33 +455,28 @@ const commands = {
      and the answer area afterwards. */
   study: function (args) {
     app.setState(defaultState(args.age || 6, args.mistakes));
-    app.startStudy();
-    const state = app.getStudyState();
-    const question = state ? state.question : null;
-    return {
-      ok: {
-        question: question ? {
-          type: question.type,
-          zh: question.zh || "",
-          answer: question.answer,
-          example: question.example || "",
-          exampleZh: question.exampleZh || ""
-        } : null,
-        card: elementFor("appCard").innerHTML,
-        answerArea: elementFor("studyAnswerArea").innerHTML
-      }
-    };
+    app.startStudy(args.seed);
+    return { ok: studySnapshot() };
   },
 
   studyAnswer: function (args) {
     elementFor("studyInput").value = args.input == null ? "" : args.input;
     app.submitStudy();
-    return {
-      ok: {
-        card: elementFor("appCard").innerHTML,
-        answerArea: elementFor("studyAnswerArea").innerHTML
-      }
+    return { ok: studySnapshot() };
+  },
+
+  studyNext: function () {
+    app.newStudyQuestion();
+    return { ok: studySnapshot() };
+  },
+
+  studyEmoji: function (args) {
+    const button = stubElement("");
+    button.getAttribute = function (name) {
+      return name === "data-value" ? args.value : null;
     };
+    app.handleStudyEmoji(button);
+    return { ok: studySnapshot() };
   },
 
   exampleHtml: function (args) {

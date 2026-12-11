@@ -113,13 +113,22 @@ class App:
                   limit: int = 4) -> List[Dict[str, str]]:
         return self.call("duePicks", age=age, mistakes=mistakes or {}, limit=limit)["ok"]
 
-    def study(self, age: int = 6, mistakes: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def study(self, age: int = 6, mistakes: Optional[Dict[str, Any]] = None,
+              seed: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
         """Open the study room and return what the screen shows."""
-        return self.call("study", age=age, mistakes=mistakes or {})["ok"]
+        return self.call("study", age=age, mistakes=mistakes or {}, seed=seed or [])["ok"]
 
     def study_answer(self, answer: str) -> Dict[str, Any]:
         """Type an answer into the study room and return what it shows."""
         return self.call("studyAnswer", input=answer)["ok"]
+
+    def study_next(self) -> Dict[str, Any]:
+        """Advance the study room, preferring its in-session review queue."""
+        return self.call("studyNext")["ok"]
+
+    def study_emoji(self, value: str) -> Dict[str, Any]:
+        """Pick one picture option in the study room."""
+        return self.call("studyEmoji", value=value)["ok"]
 
     def example_html(self, answer: str, example: str, example_zh: str = "") -> str:
         return self.call("exampleHtml", answer=answer, example=example, exampleZh=example_zh)["ok"]

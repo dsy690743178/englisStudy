@@ -307,6 +307,27 @@
   }
   .status-chip.is-ready { color: var(--good); border-color: currentColor; background: transparent; }
   .mode-bar .status-chip { white-space: normal; line-height: 1.35; }
+  .study-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: -8px 0 20px;
+  }
+  .study-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 6px 11px;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+  .study-stat strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .study-stat.is-review { color: var(--accent); border-color: currentColor; }
 
   /* ---------- Home ---------- */
   .hero {
@@ -1317,7 +1338,12 @@
     yourAnswer:       ["Your English answer", "你的英文答案"],
     checkBtn:         ["Check", "检查"],
     newQuestionBtn:   ["New question", "换一题"],
-    studyUnlimited:   ["Practice is unlimited and never changes your age.", "练习不限次数，不会改变年龄。"],
+    tryAgainBtn:      ["Try this one again", "再练一次"],
+    reviewNextBtn:    ["Review next mistake", "复习下一题"],
+    studyWrongLabel:  ["Wrong", "错题"],
+    studyMasteryLabel:["Mastery", "掌握度"],
+    studyPendingLabel:["To review", "待复习"],
+    studyUnlimited:   ["Practice is unlimited and never changes your age. Wrong answers return soon.", "练习不限次数，不会改变年龄；本次错题会优先重现。"],
     hearWord:         ["Hear the word %s", "听单词 %s"],
     hearWordBtn:      ["Hear word", "听单词"],
     hearAnswer:       ["Hear the correct answer", "听正确答案"],
@@ -2656,6 +2682,86 @@
     return question;
   }
 
+  function createStudyStats() {
+    return { seen: Object.create(null), wrongCount: 0, reviewQueue: [] };
+  }
+
+  function studyRecord(q) {
+    var stats = studyState.stats;
+    var key = questionKey(q);
+    if (!stats.seen[key]) {
+      stats.seen[key] = {
+        key: key,
+        question: copyQuestionForQuiz(q),
+        wrong: false,
+        mastered: false
+      };
+    }
+    return stats.seen[key];
+  }
+
+  function removeStudyReviewKey(stats, key) {
+    for (var i = stats.reviewQueue.length - 1; i >= 0; i--) {
+      if (stats.reviewQueue[i] === key) { stats.reviewQueue.splice(i, 1); }
+    }
+  }
+
+  function recordStudyAnswer(q, correct) {
+    var stats = studyState.stats;
+    var record = studyRecord(q);
+    if (correct) {
+      record.mastered = true;
+      removeStudyReviewKey(stats, record.key);
+    } else {
+      if (!record.wrong) { stats.wrongCount += 1; }
+      record.wrong = true;
+      record.mastered = false;
+      removeStudyReviewKey(stats, record.key);
+      stats.reviewQueue.unshift(record.key);
+    }
+  }
+
+  function studyStatsSnapshot() {
+    var stats = studyState.stats;
+    var keys = Object.keys(stats.seen);
+    var masteredCount = 0;
+    for (var i = 0; i < keys.length; i++) {
+      if (stats.seen[keys[i]].mastered) { masteredCount += 1; }
+    }
+    return {
+      wrongCount: stats.wrongCount,
+      seenCount: keys.length,
+      masteredCount: masteredCount,
+      mastery: keys.length ? Math.round(masteredCount * 100 / keys.length) : 0,
+      pendingCount: stats.reviewQueue.length
+    };
+  }
+
+  function studyStatsHtml() {
+    var stats = studyStatsSnapshot();
+    return '<span class="study-stat">' + esc(t("studyWrongLabel")) + ' <strong>' + stats.wrongCount + '</strong></span>' +
+      '<span class="study-stat">' + esc(t("studyMasteryLabel")) + ' <strong>' + stats.mastery + '%</strong></span>' +
+      (stats.pendingCount
+        ? '<span class="study-stat is-review">' + esc(t("studyPendingLabel")) + ' <strong>' + stats.pendingCount + '</strong></span>'
+        : "");
+  }
+
+  function updateStudyStatus() {
+    if (!studyState) { return; }
+    var statsEl = $("#studyStats");
+    if (statsEl) { statsEl.innerHTML = studyStatsHtml(); }
+    var nextBtn = $('[data-action="new-word"]');
+    if (nextBtn) {
+      var labelKey = "newQuestionBtn";
+      if (!studyState.correct && studyState.stats.reviewQueue.length) {
+        labelKey = "tryAgainBtn";
+      } else if (studyState.stats.reviewQueue.length) {
+        labelKey = "reviewNextBtn";
+      }
+      nextBtn.textContent = t(labelKey);
+    }
+  }
+
   function startStudy(seed) {
     var seedPool = Array.isArray(seed) && seed.length ? seed.slice() : null;
     if (quizSession || (state.graduated && !seedPool)) { return; }
@@ -2668,20 +2774,34 @@
       qid: studyQuestionSeq,
       question: createStudyQuestion(seedPool),
       correct: false,
-      seed: seedPool
+      seed: seedPool,
+      stats: createStudyStats()
     };
     view = "study";
     render();
   }
 
+  function nextStudyQuestion() {
+    var stats = studyState.stats;
+    while (stats.reviewQueue.length) {
+      var record = stats.seen[stats.reviewQueue[0]];
+      if (record) { return copyQuestionForQuiz(record.question); }
+      stats.reviewQueue.shift();
+    }
+    return createStudyQuestion(studyState.seed);
+  }
+
   function newStudyQuestion() {
     if (!studyState) { return; }
+    var seedPool = studyState.seed;
+    var stats = studyState.stats;
     studyQuestionSeq += 1;
     studyState = {
       qid: studyQuestionSeq,
-      question: createStudyQuestion(studyState.seed),
+      question: nextStudyQuestion(),
       correct: false,
-      seed: studyState.seed
+      seed: seedPool,
+      stats: stats
     };
     renderStudy();
   }
@@ -2730,6 +2850,7 @@
         '<button type="button" class="btn btn-home btn-soft" data-action="back-home">' + esc(t("backHome")) + '</button>' +
         '<span class="status-chip">' + esc(t("studyLabel")) + ' · ' + esc(t("itemAge", state.currentAge)) + '</span>' +
       '</div>' +
+      '<div class="study-stats" id="studyStats" aria-live="polite">' + studyStatsHtml() + '</div>' +
       '<div class="card-top">' +
         '<div>' +
           '<p class="eyebrow">' + esc(t("practiceRoom")) + '</p>' +
@@ -2747,6 +2868,7 @@
       focusView("study:" + studyState.qid, "#studyInput");
     }
     hydrateThumbs();
+    updateStudyStatus();
   }
 
   function revealStudyAnswer(q) {
@@ -2780,6 +2902,7 @@
 
     var correct = isAnswerCorrect(q, value);
     recordMistake(q, correct);
+    recordStudyAnswer(q, correct);
     if (feedback) {
       if (correct) {
         feedback.className = "feedback is-good";
@@ -2803,6 +2926,7 @@
     } else {
       input.focus();
     }
+    updateStudyStatus();
   }
 
   function handleStudyEmoji(button) {
@@ -2813,6 +2937,7 @@
     var feedback = $("#studyFeedback");
     var correct = value === q.answer;
     recordMistake(q, correct);
+    recordStudyAnswer(q, correct);
 
     if (correct) {
       studyState.correct = true;
@@ -2835,6 +2960,7 @@
         feedback.textContent = t("notThatTryAgain");
       }
     }
+    updateStudyStatus();
   }
   /* ================= Challenge quiz ================= */
   function copyQuestionForQuiz(source) {
