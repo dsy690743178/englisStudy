@@ -1,150 +1,252 @@
-hat|a soft winter hat with a pom-pom
-shoe|a single sneaker shoe
-sock|a knitted sock
-shirt|a folded t-shirt
-pants|a pair of trousers
-bed|a bed with a pillow and blanket
-chair|a wooden chair
-door|a door with a round handle
-window|a window with four panes
-cup|a drinking cup
-spoon|a spoon
-fork|a fork
-knife|a kitchen knife
-plate|a round dinner plate
-egg|a boiled egg in an egg cup
-rice|a bowl of white rice
-soup|a bowl of soup with steam
-candy|a wrapped sweet
-chocolate|a chocolate bar
-water|a clear glass of water
-coat|a warm coat
-dress|a summer dress
-scarf|a knitted scarf
-necktie|a necktie
-jar|a glass jar with a lid
-teapot|a teapot
-ladder|a wooden ladder
-soap|a bar of soap
-toothbrush|a toothbrush
-bowl|an empty bowl
-grass|a tuft of green grass
-stone|a grey stone
-wind|a swirl of wind lines blowing
-storm|a dark rain cloud with lightning and rain
-lightning|a single yellow lightning bolt
-fog|a low bank of grey fog
-tornado|a tornado funnel of swirling lines
-tent|a camping tent
-key|a key
-lock|a padlock
-clock|a round wall clock
-watch|a wristwatch
-phone|a mobile phone
-camera|a camera with a lens
-lamp|a table lamp with a shade
-candle|a candle with a lit flame
-mirror|a hand mirror
-broom|a broom
-basket|a woven basket
-bucket|a bucket
-sun|the sun with rays
-cloud|a white cloud
-rainbow|a rainbow
-snowflake|a snowflake
-tree|a leafy green tree
-flower|a flower with petals
-leaf|a single green leaf
-campfire|a campfire with flames
-backpack|a backpack
-flashlight|a flashlight
-deer|a deer
-zebra|a zebra
-giraffe|a giraffe
-kangaroo|a kangaroo
-panda|a panda
-koala|a koala
-penguin|a penguin
-seal|a seal
-bat|a bat
-spider|a spider
-ant|an ant
-snail|a snail
-worm|a worm
-crab|a crab
-shrimp|a shrimp
-octopus|an octopus
-jellyfish|a jellyfish
-shark|a shark
-crocodile|a crocodile
-lizard|a lizard
-rabbit|a rabbit
-fox|a fox
-bear|a bear
-lion|a lion
-tiger|a tiger
-monkey|a monkey
-elephant|an elephant
-owl|an owl
-bee|a bee
-butterfly|a butterfly
-noodle|a bowl of noodles with chopsticks
-dumpling|a dumpling on a small plate
-sandwich|a sandwich
-taco|a taco
-popcorn|a box of popcorn
-honey|a honey pot with a dipper
-salt|a salt shaker
-tea|a teacup on a saucer
-coffee|a cup of coffee
-juice|a tall glass of orange juice
-ice|a single ice cube
-butter|a block of butter on a small plate
-pear|a pear
-kiwi|a sliced kiwi fruit
-coconut|a coconut
-mango|a mango
-avocado|an avocado half with the pit
-eggplant|an eggplant
-potato|a potato
-tomato|a tomato
-apple|a red apple
-banana|a banana
-orange|an orange fruit
-strawberry|a strawberry
-watermelon|a slice of watermelon
-lemon|a lemon
-peach|a peach
-carrot|a carrot
-onion|an onion
-broccoli|a head of broccoli
-factory|a factory with two chimneys
-church|a church with a bell tower and a cross
-bank|a bank building
-hotel|a hotel building
-store|a small shop with an awning
-office|an office building
-road|a road with a dashed centre line
-traffic light|a traffic light on a pole
-ambulance|a white ambulance van with a red cross
-fire engine|a red fire truck with a ladder
-police car|a police car with a blue light on top
-taxi|a yellow taxi
-truck|a delivery truck
-tractor|a tractor
-helicopter|a helicopter
-boat|a sailboat
-anchor|an anchor
-compass|a compass
-map|a folded map
-ticket|a concert ticket
-school|a school building
-hospital|a hospital building
-cinema|a cinema building with a marquee
-station|a train station building
-bus|a bus
-train|a train
-bicycle|a bicycle
-rocket|a rocket
-fountain|a fountain
-flag|a flag on a pole
+# age|theme|word|hexCodepoints|fluentEmojiIcon|englishDescription
+# One curated source for the fallback glyph and the online Fluent Emoji picture.
+1|clothing|hat|1F452|womans-hat|a soft winter hat with a pom-pom
+1|clothing|shoe|1F45F|running-shoe|a single sneaker shoe
+1|clothing|sock|1F9E6|socks|a knitted sock
+1|clothing|shirt|1F455|t-shirt|a folded t-shirt
+1|clothing|pants|1F456|jeans|a pair of trousers
+1|home|bed|1F6CF FE0F|bed|a bed with a pillow and blanket
+1|home|chair|1FA91|chair|a wooden chair
+1|home|door|1F6AA|door|a door with a round handle
+1|home|window|1FA9F|window|a window with four panes
+1|kitchen|cup|1F964|cup-with-straw|a drinking cup
+1|kitchen|spoon|1F944|spoon|a spoon
+1|kitchen|fork|1F374|fork-and-knife|a fork
+1|kitchen|knife|1F52A|kitchen-knife|a kitchen knife
+1|kitchen|plate|1F37D FE0F|fork-and-knife-with-plate|a round dinner plate
+1|kitchen|egg|1F95A|egg|a boiled egg in an egg cup
+1|kitchen|rice|1F35A|cooked-rice|a bowl of white rice
+1|kitchen|soup|1F372|pot-of-food|a bowl of soup with steam
+1|kitchen|candy|1F36C|candy|a wrapped sweet
+1|kitchen|chocolate|1F36B|chocolate-bar|a chocolate bar
+1|kitchen|water|1F4A7|droplet|a clear glass of water
+1|clothing|coat|1F9E5|coat|a warm coat
+1|clothing|dress|1F457|dress|a summer dress
+1|clothing|scarf|1F9E3|scarf|a knitted scarf
+1|clothing|necktie|1F454|necktie|a necktie
+1|home|jar|1FAD9|jar|a glass jar with a lid
+1|home|teapot|1FAD6|teapot|a teapot
+1|home|ladder|1FA9C|ladder|a wooden ladder
+1|home|soap|1F9FC|soap|a bar of soap
+1|home|toothbrush|1FAA5|toothbrush|a toothbrush
+1|home|bowl|1F963|bowl-with-spoon|an empty bowl
+1|school|book|1F4D6|open-book|an open book
+1|school|pencil|270F FE0F|pencil|a sharpened pencil
+1|school|crayon|1F58D FE0F|crayon|a red crayon
+1|school|envelope|2709 FE0F|envelope|a closed envelope
+1|school|paintbrush|1F58C FE0F|paintbrush|a paintbrush with a wooden handle
+1|school|scissors|2702 FE0F|scissors|a pair of scissors
+1|school|paperclip|1F4CE|paperclip|a bent paperclip
+1|toys|soccer ball|26BD|soccer-ball|a black and white soccer ball
+1|toys|teddy bear|1F9F8|teddy-bear|a brown teddy bear
+1|toys|kite|1FA81|kite|a diamond-shaped kite
+1|toys|gift|1F381|wrapped-gift|a wrapped gift box
+1|toys|balloon|1F388|balloon|a red balloon
+1|music|bell|1F514|bell|a golden bell
+1|music|guitar|1F3B8|guitar|an acoustic guitar
+1|music|drum|1F941|drum|a drum with drumsticks
+1|clothing|boot|1F97E|hiking-boot|a hiking boot
+1|clothing|sandal|1FA74|thong-sandal|a thong sandal
+1|accessories|crown|1F451|crown|a golden crown
+1|accessories|handbag|1F45B|handbag|a small handbag
+1|objects|magnet|1F9F2|magnet|a red horseshoe magnet
+2|nature|grass|1F33F|herb|a tuft of green grass
+2|nature|stone|1FAA8|rock|a grey stone
+2|nature|wind|1F32C FE0F|wind-face|a swirl of wind lines blowing
+2|nature|storm|26C8 FE0F|cloud-with-lightning-and-rain|a dark rain cloud with lightning and rain
+2|nature|lightning|26A1|high-voltage|a single yellow lightning bolt
+2|nature|fog|1F32B FE0F|fog|a low bank of grey fog
+2|nature|tornado|1F32A|tornado|a tornado funnel of swirling lines
+2|objects|tent|26FA|tent|a camping tent
+2|objects|key|1F511|key|a key
+2|objects|lock|1F512|locked|a padlock
+2|objects|clock|1F550|one-oclock|a round wall clock
+2|objects|watch|231A|watch|a wristwatch
+2|objects|phone|1F4F1|mobile-phone|a mobile phone
+2|objects|camera|1F4F7|camera|a camera with a lens
+2|objects|lamp|1F4A1|light-bulb|a table lamp with a shade
+2|objects|candle|1F56F FE0F|candle|a candle with a lit flame
+2|objects|mirror|1FA9E|mirror|a hand mirror
+2|objects|broom|1F9F9|broom|a broom
+2|objects|basket|1F9FA|basket|a woven basket
+2|objects|bucket|1FAA3|bucket|a bucket
+2|nature|sun|2600 FE0F|sun|the sun with rays
+2|nature|cloud|2601 FE0F|cloud|a white cloud
+2|nature|rainbow|1F308|rainbow|a rainbow
+2|nature|snowflake|2744 FE0F|snowflake|a snowflake
+2|nature|tree|1F333|deciduous-tree|a leafy green tree
+2|nature|flower|1F338|white-flower|a flower with petals
+2|nature|leaf|1F343|leaf-fluttering-in-wind|a single green leaf
+2|nature|campfire|1F525|camping|a campfire with flames
+2|objects|backpack|1F392|backpack|a backpack
+2|objects|flashlight|1F526|flashlight|a flashlight
+2|nature|moon|1F319|crescent-moon|a crescent moon
+2|nature|star|2B50|star|a yellow star
+2|nature|snowman|26C4|snowman|a snowman with a carrot nose
+2|nature|mountain|26F0 FE0F|mountain|a snow-capped mountain
+2|nature|volcano|1F30B|volcano|an erupting volcano
+2|nature|desert island|1F3DD FE0F|desert-island|a small desert island
+2|nature|sunrise|1F305|sunrise|the sun rising over the horizon
+2|nature|sunset|1F307|sunset|the sun setting over the horizon
+2|nature|shooting star|1F320|shooting-star|a shooting star
+2|nature|mushroom|1F344|mushroom|a red mushroom with white spots
+2|nature|cactus|1F335|cactus|a green cactus
+2|nature|palm tree|1F334|palm-tree|a palm tree
+2|nature|seedling|1F331|seedling|a small green seedling
+2|nature|shell|1F41A|spiral-shell|a spiral seashell
+2|nature|wave|1F30A|water-wave|a curling ocean wave
+2|objects|umbrella|2602 FE0F|umbrella|an open umbrella
+2|objects|television|1F4FA|television|a television set
+2|objects|radio|1F4FB|radio|a portable radio
+2|objects|microphone|1F3A4|microphone|a handheld microphone
+2|objects|electric plug|1F50C|electric-plug|an electric plug
+3|animals|deer|1F98C|deer|a deer
+3|animals|zebra|1F993|zebra|a zebra
+3|animals|giraffe|1F992|giraffe|a giraffe
+3|animals|kangaroo|1F998|kangaroo|a kangaroo
+3|animals|panda|1F43C|panda|a panda
+3|animals|koala|1F428|koala|a koala
+3|animals|penguin|1F427|penguin|a penguin
+3|animals|seal|1F9AD|seal|a seal
+3|animals|bat|1F987|bat|a bat
+3|animals|spider|1F577 FE0F|spider|a spider
+3|animals|ant|1F41C|ant|an ant
+3|animals|snail|1F40C|snail|a snail
+3|animals|worm|1FAB1|worm|a worm
+3|animals|crab|1F980|crab|a crab
+3|animals|shrimp|1F990|shrimp|a shrimp
+3|animals|octopus|1F419|octopus|an octopus
+3|animals|jellyfish|1FABC|jellyfish|a jellyfish
+3|animals|shark|1F988|shark|a shark
+3|animals|crocodile|1F40A|crocodile|a crocodile
+3|animals|lizard|1F98E|lizard|a lizard
+3|animals|rabbit|1F407|rabbit|a rabbit
+3|animals|fox|1F98A|fox|a fox
+3|animals|bear|1F43B|bear|a bear
+3|animals|lion|1F981|lion|a lion
+3|animals|tiger|1F42F|tiger|a tiger
+3|animals|monkey|1F412|monkey|a monkey
+3|animals|elephant|1F418|elephant|an elephant
+3|animals|owl|1F989|owl|an owl
+3|animals|bee|1F41D|honeybee|a bee
+3|animals|butterfly|1F98B|butterfly|a butterfly
+3|animals|cat|1F431|cat|a cat
+3|animals|dog|1F415|dog|a dog
+3|animals|cow|1F404|cow|a cow
+3|animals|pig|1F416|pig|a pig
+3|animals|sheep|1F411|ewe|a sheep
+3|animals|goat|1F410|goat|a goat
+3|animals|horse|1F40E|horse|a horse
+3|animals|chicken|1F414|chicken|a chicken
+3|animals|duck|1F986|duck|a duck
+3|animals|goose|1FABF|goose|a goose
+3|animals|frog|1F438|frog|a frog
+3|animals|turtle|1F422|turtle|a turtle
+3|animals|snake|1F40D|snake|a snake
+3|animals|whale|1F40B|whale|a whale
+3|animals|dolphin|1F42C|dolphin|a dolphin
+3|animals|fish|1F41F|fish|a fish
+3|animals|ladybug|1F41E|lady-beetle|a ladybug
+3|animals|rooster|1F413|rooster|a rooster
+3|animals|lobster|1F99E|lobster|a lobster
+3|animals|scorpion|1F982|scorpion|a scorpion
+4|food|noodle|1F35C|steaming-bowl|a bowl of noodles with chopsticks
+4|food|dumpling|1F95F|dumpling|a dumpling on a small plate
+4|food|sandwich|1F96A|sandwich|a sandwich
+4|food|taco|1F32E|taco|a taco
+4|food|popcorn|1F37F|popcorn|a box of popcorn
+4|food|honey|1F36F|honey-pot|a honey pot with a dipper
+4|food|salt|1F9C2|salt|a salt shaker
+4|food|tea|1F375|teacup-without-handle|a teacup on a saucer
+4|food|coffee|2615|hot-beverage|a cup of coffee
+4|food|juice|1F9C3|beverage-box|a tall glass of orange juice
+4|food|ice|1F9CA|ice|a single ice cube
+4|food|butter|1F9C8|butter|a block of butter on a small plate
+4|food|pear|1F350|pear|a pear
+4|food|kiwi|1F95D|kiwi-fruit|a sliced kiwi fruit
+4|food|coconut|1F965|coconut|a coconut
+4|food|mango|1F96D|mango|a mango
+4|food|avocado|1F951|avocado|an avocado half with the pit
+4|food|eggplant|1F346|eggplant|an eggplant
+4|food|potato|1F954|potato|a potato
+4|food|tomato|1F345|tomato|a tomato
+4|food|apple|1F34E|red-apple|a red apple
+4|food|banana|1F34C|banana|a banana
+4|food|orange|1F34A|tangerine|an orange fruit
+4|food|strawberry|1F353|strawberry|a strawberry
+4|food|watermelon|1F349|watermelon|a slice of watermelon
+4|food|lemon|1F34B|lemon|a lemon
+4|food|peach|1F351|peach|a peach
+4|food|carrot|1F955|carrot|a carrot
+4|food|onion|1F9C5|onion|an onion
+4|food|broccoli|1F966|broccoli|a head of broccoli
+4|food|bread|1F35E|bread|a loaf of bread
+4|food|cheese|1F9C0|cheese-wedge|a wedge of cheese
+4|food|milk|1F95B|glass-of-milk|a glass of milk
+4|food|hamburger|1F354|hamburger|a hamburger
+4|food|pizza|1F355|pizza|a pizza
+4|food|french fries|1F35F|french-fries|a carton of french fries
+4|food|sushi|1F363|sushi|pieces of sushi
+4|food|salad|1F957|green-salad|a bowl of green salad
+4|food|corn|1F33D|ear-of-corn|an ear of corn
+4|food|grapes|1F347|grapes|a bunch of grapes
+4|food|cherries|1F352|cherries|two red cherries
+4|food|pineapple|1F34D|pineapple|a pineapple
+4|food|blueberries|1FAD0|blueberries|a handful of blueberries
+4|food|cucumber|1F952|cucumber|a cucumber
+4|food|bell pepper|1FAD1|bell-pepper|a green bell pepper
+4|food|garlic|1F9C4|garlic|a bulb of garlic
+4|food|cookie|1F36A|cookie|a chocolate chip cookie
+4|food|cupcake|1F9C1|cupcake|a cupcake with frosting
+4|food|pancakes|1F95E|pancakes|a stack of pancakes
+4|food|melon|1F348|melon|a slice of melon
+5|places|factory|1F3ED|factory|a factory with two chimneys
+5|places|church|26EA|church|a church with a bell tower and a cross
+5|places|bank|1F3E6|bank|a bank building
+5|places|hotel|1F3E8|hotel|a hotel building
+5|places|store|1F3EA|convenience-store|a small shop with an awning
+5|places|office|1F3E2|office-building|an office building
+5|vehicles|road|1F6E3 FE0F|motorway|a road with a dashed centre line
+5|vehicles|traffic light|1F6A6|vertical-traffic-light|a traffic light on a pole
+5|vehicles|ambulance|1F691|ambulance|a white ambulance van with a red cross
+5|vehicles|fire engine|1F692|fire-engine|a red fire truck with a ladder
+5|vehicles|police car|1F693|police-car|a police car with a blue light on top
+5|vehicles|taxi|1F695|taxi|a yellow taxi
+5|vehicles|truck|1F69A|delivery-truck|a delivery truck
+5|vehicles|tractor|1F69C|tractor|a tractor
+5|vehicles|helicopter|1F681|helicopter|a helicopter
+5|vehicles|boat|26F5|sailboat|a sailboat
+5|objects|anchor|2693|anchor|an anchor
+5|objects|compass|1F9ED|compass|a compass
+5|objects|map|1F5FA FE0F|world-map|a folded map
+5|objects|ticket|1F3AB|ticket|a concert ticket
+5|places|school|1F3EB|school|a school building
+5|places|hospital|1F3E5|hospital|a hospital building
+5|places|cinema|1F3A6|cinema|a cinema building with a marquee
+5|places|station|1F689|station|a train station building
+5|vehicles|bus|1F68C|bus|a bus
+5|vehicles|train|1F68B|train|a train
+5|vehicles|bicycle|1F6B2|bicycle|a bicycle
+5|vehicles|rocket|1F680|rocket|a rocket
+5|places|fountain|26F2|fountain|a fountain
+5|objects|flag|1F6A9|triangular-flag|a flag on a pole
+5|places|house|1F3E0|house|a house with a roof and door
+5|places|castle|1F3F0|castle|a fairytale castle
+5|places|post office|1F3E4|post-office|a post office building
+5|places|stadium|1F3DF FE0F|stadium|a stadium
+5|places|ferris wheel|1F3A1|ferris-wheel|a ferris wheel
+5|places|roller coaster|1F3A2|roller-coaster|a roller coaster
+5|places|circus tent|1F3AA|circus-tent|a striped circus tent
+5|places|national park|1F3DE FE0F|national-park|a national park landscape
+5|places|playground slide|1F6DD|playground-slide|a playground slide
+5|places|department store|1F3EC|department-store|a department store building
+5|vehicles|airplane|2708 FE0F|airplane|an airplane
+5|vehicles|car|1F697|automobile|a car
+5|vehicles|motorcycle|1F3CD FE0F|motorcycle|a motorcycle
+5|vehicles|kick scooter|1F6F4|kick-scooter|a kick scooter
+5|vehicles|tram|1F68A|tram|a tram
+5|vehicles|bullet train|1F685|bullet-train|a bullet train
+5|vehicles|ship|1F6A2|ship|a cargo ship
+5|vehicles|pickup truck|1F6FB|pickup-truck|a pickup truck
+5|vehicles|speedboat|1F6A4|speedboat|a speedboat
+5|vehicles|passenger ship|1F6F3 FE0F|passenger-ship|a passenger ship

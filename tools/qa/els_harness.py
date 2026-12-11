@@ -133,6 +133,9 @@ class App:
     def example_html(self, answer: str, example: str, example_zh: str = "") -> str:
         return self.call("exampleHtml", answer=answer, example=example, exampleZh=example_zh)["ok"]
 
+    def thumb_name(self, word: str) -> str:
+        return self.call("thumbName", word=word)["ok"]
+
     def local_dict_ready(self) -> bool:
         return bool(self.call("localDictReady")["ok"])
 

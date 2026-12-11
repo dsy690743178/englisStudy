@@ -71,6 +71,7 @@ const exportsBlock = [
   "    lookupQuestion: lookupQuestion,",
   "    buildEmojiOptions: buildEmojiOptions,",
   "    exampleHtml: exampleHtml,",
+  "    thumbName: thumbName,",
   "    startStudy: startStudy,",
   "    newStudyQuestion: newStudyQuestion,",
   "    submitStudy: submitStudy,",
@@ -524,6 +525,10 @@ const commands = {
         exampleZh: args.exampleZh == null ? "" : args.exampleZh
       })
     };
+  },
+
+  thumbName: function (args) {
+    return { ok: app.thumbName(args.word) };
   }
 };
 

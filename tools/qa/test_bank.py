@@ -7,12 +7,18 @@ correct, a picture question that lost one of its four options.
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 BUILD_BANK_PATH = Path(__file__).resolve().parents[1] / "build" / "build_bank.py"
 SPEC = importlib.util.spec_from_file_location("els_build_bank", BUILD_BANK_PATH)
 build_bank = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(build_bank)
+
+BUILD_PICTURES_PATH = Path(__file__).resolve().parents[1] / "build" / "build_pictures.py"
+SPEC = importlib.util.spec_from_file_location("els_build_pictures", BUILD_PICTURES_PATH)
+build_pictures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(build_pictures)
 
 EMOJI_AGES = range(1, 6)
 TEXT_AGES = range(6, 13)
@@ -200,6 +206,43 @@ def test_picture_words_are_unique_across_the_bank(app):
             assert entry["word"] not in seen, "%r appears at ages %s and %s" % (
                 entry["word"], seen.get(entry["word"]), age)
             seen[entry["word"]] = age
+
+
+def test_picture_stages_keep_fifty_questions(app):
+    levels = {level["age"]: level["count"] for level in app.bank()["levels"]}
+    for age in EMOJI_AGES:
+        assert levels[age] == 50, "age %s has %s picture questions" % (age, levels[age])
+
+
+def test_every_picture_word_has_a_unique_fluent_icon(app):
+    icons = {}
+    for age in EMOJI_AGES:
+        for entry in app.entries(age):
+            icon = app.thumb_name(entry["word"])
+            assert re.fullmatch(r"[a-z0-9-]+", icon), "%r has invalid icon %r" % (
+                entry["word"], icon)
+            assert icon not in icons, "%r and %r share icon %r" % (
+                icons.get(icon), entry["word"], icon)
+            icons[icon] = entry["word"]
+
+
+def test_picture_source_matches_the_runtime_bank(app):
+    source = build_pictures.read_entries()
+    for age in EMOJI_AGES:
+        expected = [entry for entry in source if entry["age"] == age]
+        actual = app.entries(age)
+        assert len(actual) == len(expected)
+        for source_entry, runtime_entry in zip(expected, actual):
+            codes = " ".join("%X" % ord(char) for char in runtime_entry["answer"])
+            assert runtime_entry["word"] == source_entry["word"]
+            assert codes == source_entry["codes"]
+            assert app.thumb_name(runtime_entry["word"]) == source_entry["icon"]
+
+
+def test_picture_build_is_idempotent():
+    html = build_pictures.INDEX.read_bytes().decode("utf-8")
+    assert "var THUMB_DSL" not in html
+    assert build_pictures.inject(html, build_pictures.read_entries()) == html
 
 
 def test_sentence_prompts_are_unique_across_levels(app):
