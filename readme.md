@@ -6,7 +6,7 @@ A single-file English learning game: start at age 1 with picture words, practise
 
 - 在线试玩 / Live demo: <https://dsy690743178.github.io/englisStudy/>
 - 单文件、零依赖、离线可用 / One file, no dependencies, works offline
-- 题库 3,091 题 / 3,091 questions · 193 项自动化测试 / 193 automated checks
+- 题库 3,091 题 / 3,091 questions · 209 项自动化测试 / 209 automated checks
 
 ## 技术架构 / Architecture
 
@@ -30,7 +30,7 @@ The front end is one static `index.html` served by GitHub Pages - free, no serve
 **中文**：「学习」模式不限次数，题目来自当前阶段，答错会进入错题本；「挑战」是升级考试，必须全对才能长大一岁。
 
 - **Study words / 学习** - unlimited practice drawn from your current stage. Nothing here changes your age, and a wrong answer lands in your review list.
-- **Challenge / 挑战** - the graded paper, started from the primary button on the home screen. Finish it without a single mistake to move up one age.
+- **Challenge / 挑战** - the graded paper, started from the primary button on the home screen. Finish it without a single mistake to move up one age. The result page adds an in-memory error analysis: accuracy by question type, close versus unfamiliar mistakes, spelling / missing / extra / look-alike / word-order categories, word-level differences, and one-click practice for each category. It never changes the save or the perfect-run rule.
 - **Study / 学习** - the home screen also has a secondary Study button above Challenge, both in one column with right arrows. Review, Lookup, Home and Reset live in the top-right Menu; Study and Challenge are available both at home and in the Menu.
 
 The home screen also shows a quiet review hint when mistakes exist; it opens the Menu, where the Review entry shows the active count. There are no duplicate Challenge buttons or Challenge-ready reminders.
@@ -168,9 +168,9 @@ A mainland-China 爱发电 link and an international Ko-fi link will be added al
 
 ## 封面 / Cover
 
-首页封面是一张 AI 生成的插画（读书的孩子），以 base64 WebP 内嵌在 `index.html` 中，不产生额外请求，仅作装饰。
+首页封面是一张 AI 生成的插画（读书的孩子），以 base64 WebP 内嵌在 `index.html` 中，不产生额外请求。它仅作装饰：作为半透明背景位于文字和按钮下层，不再单独占据一块内容区域。
 
-The home screen opens on an AI-generated cover illustration, inlined as a base64 WebP data URI. It is decoration only and costs no request.
+The home screen uses an AI-generated cover illustration, inlined as a base64 WebP data URI, as a translucent decorative background beneath the text and buttons. It costs no request and no longer occupies a standalone content block.
 
 ## 单文件、无构建 / One file, no build
 
@@ -186,9 +186,9 @@ Open `index.html` in a modern browser. No server, install or build needed.
 
 ## 质量检查 / Quality checks
 
-**中文**：`tools/qa` 提供 193 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统与内置词典库，包括中文优先、英文释义长度、搭配、例句覆盖率、仅英文标识与文本转义。任何题库或判分改动后必须保持全绿。
+**中文**：`tools/qa` 提供 209 项 pytest + hypothesis 检查，直接对 `index.html` 中实际发布的脚本运行（提取脚本→Node 沙箱→DOM 桩），覆盖判分归一化、题库结构、试卷构建、例句系统、内置词典库与挑战结果错误分析，包括错误分类、题型统计、差异高亮和文本转义。任何题库或判分改动后必须保持全绿。
 
-`tools/qa` runs 193 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences and the built-in dictionary library, including Chinese-first cards, short English definitions, collocations, example coverage, English-only badges and escaping, and must stay green after any bank or grading change.
+`tools/qa` runs 209 pytest + hypothesis checks against the script that actually ships: `tools/qa/harness.js` extracts the code straight out of `index.html` and runs it in a Node sandbox with a small DOM stub, so a test can only pass against the real app. The suite covers grading, bank structure, paper building, example sentences, the built-in dictionary library and Challenge result analysis, including error classification, per-type statistics, answer diffs and escaping, and must stay green after any bank or grading change.
 
 ```
 pip install -r tools/qa/requirements.txt

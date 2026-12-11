@@ -82,6 +82,9 @@ const exportsBlock = [
   "    localDefinition: localDefinition,",
   "    definitionHtml: definitionHtml,",
   "    normalizeDictEntry: normalizeDictEntry,",
+  "    classifyResultItem: classifyResultItem,",
+  "    summarizeResultItems: summarizeResultItems,",
+  "    answerDiffHtml: answerDiffHtml,",
   "    fetchDefinition: fetchDefinition,",
   "    definitionWord: definitionWord,",
   "    setState: function (next) { state = next; },",
@@ -339,6 +342,18 @@ const commands = {
 
   normalizeDictEntry: function (args) {
     return { ok: app.normalizeDictEntry(args.data) };
+  },
+
+  classifyResultItem: function (args) {
+    return { ok: app.classifyResultItem(args.item) };
+  },
+
+  summarizeResultItems: function (args) {
+    return { ok: app.summarizeResultItems(args.items || []) };
+  },
+
+  answerDiffHtml: function (args) {
+    return { ok: app.answerDiffHtml(args.given, args.answer, args.side || "given") };
   },
 
   /* One definition lookup, as the app runs it: the built-in library first,

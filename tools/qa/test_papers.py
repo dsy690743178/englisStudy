@@ -1,8 +1,10 @@
-"""Invariants of the generated Challenge papers.
+"""Invariants of the generated Challenge papers and their result analysis.
 
 A paper is drawn at random, so the properties that matter are structural:
 the right length, no question twice, nothing from a stage the learner has not
 reached yet, and a picture question that still points at the right picture.
+The result analysis is derived only from the finished paper and must never
+change the questions, grading or save.
 """
 from __future__ import annotations
 
@@ -114,3 +116,64 @@ def test_building_a_paper_does_not_mutate_the_bank(app):
     for age in EMOJI_AGES:
         after = app.entries(age)
         assert after == before[age], "drawing a paper changed the bank at age %s" % age
+
+
+def result_item(question_type, answer, given, correct=False):
+    return {
+        "question": {"type": question_type, "answer": answer},
+        "given": given,
+        "correct": correct,
+    }
+
+
+@pytest.mark.parametrize("question_type,answer,given,expected", [
+    ("spell", "apple", "", "blank"),
+    ("spell", "apple", "appl", "spelling"),
+    ("spell", "from", "form", "nearWord"),
+    ("spell", "apple", "apple pie", "extra"),
+    ("spell", "apple pie", "apple", "missing"),
+    ("spell", "apple pie", "apple pie today", "extra"),
+    ("spell", "apple pie", "pie apple", "wordOrder"),
+    ("spell", "last year", "zzzz", "unknown"),
+    ("spell", "last year", "last yeaz", "spelling"),
+    ("spell", "apple", "banana", "unknown"),
+    ("sentence", "I like apple pie", "I apple pie", "missing"),
+    ("sentence", "I like apple pie", "I like apple pie today", "extra"),
+    ("sentence", "I like apple pie", "I apple today", "mixed"),
+    ("emoji", "🍎", "🍌", "picture"),
+])
+def test_result_errors_are_classified_without_grading_changes(app, question_type, answer, given, expected):
+    assert app.classify_result_item(result_item(question_type, answer, given)) == expected
+
+
+def test_result_analysis_counts_types_and_error_groups(app):
+    items = [
+        result_item("emoji", "🍎", "🍎", True),
+        result_item("emoji", "🍎", "🍌"),
+        result_item("spell", "apple", "apple", True),
+        result_item("spell", "apple", "appl"),
+        result_item("sentence", "I like apple pie", "I like apple pie", True),
+        result_item("sentence", "I like apple pie", "I apple pie"),
+    ]
+    summary = app.summarize_result_items(items)
+    assert summary["types"] == {
+        "emoji": {"total": 2, "correct": 1},
+        "spell": {"total": 2, "correct": 1},
+        "sentence": {"total": 2, "correct": 1},
+    }
+    assert summary["errors"] == {"picture": 1, "spelling": 1, "missing": 1}
+    assert summary["wrongCount"] == 3
+    assert summary["nearCount"] == 2
+    assert summary["unfamiliarCount"] == 1
+
+
+def test_result_diff_marks_extra_and_missing_words_and_escapes_text(app):
+    given = app.answer_diff_html("apple pie today", "apple pie", "given")
+    assert 'class="diff-extra"' in given
+    assert "today" in given
+    correct = app.answer_diff_html("apple", "apple pie", "correct")
+    assert 'class="diff-missing"' in correct
+    assert "pie" in correct
+    hostile = app.answer_diff_html("<script>alert(1)</script>", "safe", "given")
+    assert "<script>" not in hostile
+    assert "&lt;script&gt;" in hostile

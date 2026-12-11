@@ -142,6 +142,15 @@ class App:
     def normalize_dict_entry(self, data: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         return self.call("normalizeDictEntry", data=data)["ok"]
 
+    def classify_result_item(self, item: Dict[str, Any]) -> str:
+        return self.call("classifyResultItem", item=item)["ok"]
+
+    def summarize_result_items(self, items: List[Dict[str, Any]]) -> Dict[str, Any]:
+        return self.call("summarizeResultItems", items=items)["ok"]
+
+    def answer_diff_html(self, given: str, answer: str, side: str = "given") -> str:
+        return self.call("answerDiffHtml", given=given, answer=answer, side=side)["ok"]
+
     def lookup(self, word: str) -> Optional[Dict[str, Any]]:
         """One definition lookup exactly as the app runs it (local library first)."""
         return self.call("localLookup", word=word)["ok"]
