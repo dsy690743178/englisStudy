@@ -30,7 +30,10 @@ The front end is one static `index.html` served by GitHub Pages - free, no serve
 **中文**：「学习」模式不限次数，题目来自当前阶段，答错会进入错题本；「挑战」是升级考试，必须全对才能长大一岁。
 
 - **Study words / 学习** - unlimited practice drawn from your current stage. Nothing here changes your age, and a wrong answer lands in your review list.
-- **Challenge / 挑战** - the graded paper. Finish it without a single mistake to move up one age.
+- **Challenge / 挑战** - the graded paper, started from the primary button on the home screen. Finish it without a single mistake to move up one age.
+- **Study / 学习** - the home screen also has a secondary Study button above Challenge, both in one column with right arrows. Review, Lookup, Home and Reset live in the top-right Menu; Study and Challenge are available both at home and in the Menu.
+
+The home screen also shows a quiet review hint when mistakes exist; it opens the Menu, where the Review entry shows the active count. There are no duplicate Challenge buttons or Challenge-ready reminders.
 
 主题与朗读：自动/浅色/深色主题在首帧渲染前生效，无闪烁；浏览器支持语音合成时会朗读单词与答案，不支持则静默运行。
 
