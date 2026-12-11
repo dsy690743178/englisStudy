@@ -872,6 +872,16 @@
     margin: 4px auto 10px; border-radius: 14px;
   }
   .support-hint { margin: 0 0 6px; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+  .lookup-row { display: flex; gap: 8px; margin: 14px 0 2px; }
+  .lookup-row input {
+    flex: 1; min-width: 0;
+    padding: 10px 14px;
+    border: 2px solid var(--border); border-radius: 12px;
+    background: var(--surface-2); color: inherit;
+    font-family: inherit; font-size: 1rem;
+  }
+  .lookup-row input:focus { outline: none; border-color: var(--accent); }
+  .lookup-note { margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); line-height: 1.55; }
 
   /* ---------- Responsive ---------- */
   @media (max-width: 700px) {
@@ -937,7 +947,7 @@
   <section class="card" id="appCard" aria-labelledby="cardTitle"></section>
 </main>
 
-<footer class="foot"><span id="footTagline"></span><br><span id="footCredits"></span><br><button type="button" class="donate-link" data-action="show-support"><span aria-hidden="true">☕</span> <span id="footSupportLabel"></span></button></footer>
+<footer class="foot"><span id="footTagline"></span><br><span id="footCredits"></span><br><button type="button" class="donate-link" data-action="show-lookup"><span aria-hidden="true">🔍</span> <span id="footLookupLabel"></span></button><span aria-hidden="true"> · </span><button type="button" class="donate-link" data-action="show-support"><span aria-hidden="true">☕</span> <span id="footSupportLabel"></span></button></footer>
 
 <div class="overlay" id="confirmOverlay" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
@@ -957,6 +967,21 @@
     <p class="support-hint" id="supportHint"></p>
     <div class="dialog-actions">
       <button type="button" class="btn btn-soft" id="supportClose" data-action="support-close"></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="lookupOverlay" hidden>
+  <div class="dialog dialog-lookup" role="dialog" aria-modal="true" aria-labelledby="lookupTitle" aria-describedby="lookupHint">
+    <h2 id="lookupTitle"></h2>
+    <p class="support-hint" id="lookupHint"></p>
+    <div class="lookup-row">
+      <input type="text" id="lookupInput" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40">
+      <button type="button" class="btn btn-primary" id="lookupGo" data-action="lookup-submit"></button>
+    </div>
+    <div class="lookup-result" id="lookupResult"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-soft" id="lookupClose" data-action="lookup-close"></button>
     </div>
   </div>
 </div>
@@ -1167,6 +1192,16 @@
     tagToefl:         ["TOEFL", "托福"],
     tagIelts:         ["IELTS", "雅思"],
     tagGre:           ["GRE", "GRE"],
+
+    /* Lookup dialog */
+    footLookupLabel:  ["Look up a word", "查词"],
+    lookupTitle:      ["Look up a word", "查一个单词"],
+    lookupHint:       ["Single English words only. The built-in library answers instantly; new words fall back to the online proxy, silently.", "只查单个英文单词。内置词库瞬间作答；库外的新词自动走在线代理，失败也不打扰。"],
+    lookupGo:         ["Look up", "查询"],
+    lookupPlaceholder:["Type a word, e.g. serendipity", "输入单词，例如 serendipity"],
+    lookupInvalid:    ["Please enter a single English word (letters, ' and - only).", "请输入一个英文单词（仅字母、' 和 -）。"],
+    lookupOffline:    ["You are offline - only words in the built-in library can be looked up.", "当前离线——只有内置词库里的词可以查询。"],
+    lookupCloseBtn:   ["Close", "关闭"],
 
     /* Language toggle */
     langBilingual:    ["Bilingual", "双语"],
@@ -1587,7 +1622,7 @@
   }
 
   function activeDialog() {
-    var ids = ["confirmOverlay", "supportOverlay"];
+    var ids = ["confirmOverlay", "supportOverlay", "lookupOverlay"];
     for (var i = 0; i < ids.length; i++) {
       var overlay = document.getElementById(ids[i]);
       if (overlay && !overlay.hidden) { return overlay.querySelector('[role="dialog"]'); }
@@ -1686,6 +1721,58 @@
     restoreDialogFocus();
   }
 
+  /* ================= Lookup dialog ================= */
+  /* A free word lookup over the same fetchDefinition() path the study card uses:
+     built-in library first, the dict-proxy worker for new words, and every
+     failure ends in a quiet note - never an alert, never a console error. */
+  var lookupSeq = 0;
+
+  function openLookup() {
+    dialogFocusReturn = document.activeElement;
+    $("#lookupTitle").textContent = t("lookupTitle");
+    $("#lookupHint").textContent = t("lookupHint");
+    $("#lookupGo").textContent = t("lookupGo");
+    $("#lookupClose").textContent = t("lookupCloseBtn");
+    var input = $("#lookupInput");
+    input.value = "";
+    input.placeholder = t("lookupPlaceholder");
+    $("#lookupResult").innerHTML = "";
+    $("#lookupOverlay").hidden = false;
+    document.body.classList.add("modal-open");
+    setBackgroundInert(true);
+    input.focus();
+  }
+
+  function closeLookup() {
+    var overlay = $("#lookupOverlay");
+    if (!overlay || overlay.hidden) { return; }
+    overlay.hidden = true;
+    lookupSeq += 1;   /* a response still in flight must not write into a closed dialog */
+    document.body.classList.remove("modal-open");
+    setBackgroundInert(false);
+    restoreDialogFocus();
+  }
+
+  function runLookup() {
+    var input = $("#lookupInput");
+    var slot = $("#lookupResult");
+    var word = definitionWord({ type: "spell", answer: String(input.value || "") });
+    if (!word) {
+      slot.innerHTML = '<p class="lookup-note">' + esc(t("lookupInvalid")) + '</p>';
+      return;
+    }
+    var seq = ++lookupSeq;
+    slot.innerHTML = '<p class="lookup-note">' + esc(t("definitionLoading")) + ' “' + esc(word) + '”…</p>';
+    fetchDefinition(word).then(function (entry) {
+      if (seq !== lookupSeq || $("#lookupOverlay").hidden) { return; }
+      if (entry) { slot.innerHTML = definitionHtml(entry); return; }
+      var note = navigator.onLine === false
+        ? t("lookupOffline")
+        : t("noDefinition") + ' “' + word + '”';
+      slot.innerHTML = '<p class="lookup-note">' + esc(note) + '</p>';
+    });
+  }
+
   /* ================= Chrome ================= */
   /* Focus a view only when the view (or question) actually changed. */
   function focusView(key, selector) {
@@ -1706,6 +1793,8 @@
     if (footCredits) { footCredits.textContent = t("footCredits"); }
     var footSupport = $("#footSupportLabel");
     if (footSupport) { footSupport.textContent = t("supportBtn"); }
+    var footLookup = $("#footLookupLabel");
+    if (footLookup) { footLookup.textContent = t("footLookupLabel"); }
 
     var ageEl = $("#ageDisplay");
     if (ageEl) {
@@ -3380,6 +3469,9 @@
       case "confirm-ok": runConfirm(); break;
       case "show-support": openSupport(); break;
       case "support-close": closeSupport(); break;
+      case "show-lookup": openLookup(); break;
+      case "lookup-submit": runLookup(); break;
+      case "lookup-close": closeLookup(); break;
     }
   }
 
@@ -3414,6 +3506,11 @@
       submitQuiz();
       return;
     }
+    if (enter && event.target && event.target.id === "lookupInput") {
+      event.preventDefault();
+      runLookup();
+      return;
+    }
 
     var escape = event.key === "Escape" || event.keyCode === 27;
     if (escape) {
@@ -3422,6 +3519,8 @@
   });
 
   function closeAnyDialog() {
+    var lookupOverlay = $("#lookupOverlay");
+    if (lookupOverlay && !lookupOverlay.hidden) { closeLookup(); return true; }
     var supportOverlay = $("#supportOverlay");
     if (supportOverlay && !supportOverlay.hidden) { closeSupport(); return true; }
     var confirmOverlay = $("#confirmOverlay");
@@ -3430,7 +3529,7 @@
   }
 
   (function bindOverlayDismiss() {
-    var pairs = [["supportOverlay", closeSupport], ["confirmOverlay", closeConfirm]];
+    var pairs = [["supportOverlay", closeSupport], ["confirmOverlay", closeConfirm], ["lookupOverlay", closeLookup]];
     for (var i = 0; i < pairs.length; i++) {
       (function (id, close) {
         var overlay = document.getElementById(id);
