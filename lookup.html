@@ -700,12 +700,25 @@
     return ttsAudio;
   }
 
+  /* The TTS Worker rejects anything outside [a-z' -], so strip punctuation and
+     collapse whitespace before building the URL. */
+  function ttsText(text) {
+    return String(text || "")
+      .toLowerCase()
+      .replace(/[^a-z' -]+/g, " ")
+      .replace(/^[^a-z]+/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   function playTtsAudio(text) {
     try {
+      var clean = ttsText(text);
+      if (!clean) { return; }
       var audio = ttsAudioElement();
       if (!audio) { return; }
       audio.pause();
-      audio.src = TTS_API + encodeURIComponent(text);
+      audio.src = TTS_API + encodeURIComponent(clean);
       var played = audio.play();
       if (played && played.catch) { played.catch(function () {}); }
     } catch (err) { /* speech stays optional when TTS is unavailable */ }
