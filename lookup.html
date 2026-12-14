@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="English Life Simulator 的查词页：输入一个英文单词，查询释义、朗读、收藏生词。">
 <title>查词 · English Life Simulator</title>
+<link rel="prefetch" href="index.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23dd5730'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23fffdf7' text-anchor='middle'%3Ea%3C/text%3E%3C/svg%3E">
 <script>
 /* Follow the main app's saved theme and language (read only - this page never writes els_state). */
@@ -345,6 +346,10 @@
     color: var(--muted);
   }
   .foot a { color: inherit; }
+
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 180ms; }
 </style>
 </head>
 <body>
@@ -364,7 +369,7 @@
       <span id="navToggleLabel" data-i18n="navMenuLabel">目录 Menu</span>
     </button>
     <div class="nav-menu" id="navMenu" hidden>
-      <a href="index.html" id="navHome" data-i18n="navHome">主目录 Home</a>
+      <a href="index.html" id="navHome" data-home-link data-i18n="navHome">主目录 Home</a>
       <a href="lookup.html" id="navLookup" data-i18n="navLookup" aria-current="page">查单词 Lookup</a>
     </div>
   </nav>
@@ -402,7 +407,7 @@
 
 <footer class="foot">
   <span data-i18n="footCredits"></span>
-  <a href="index.html" data-i18n="backHome">返回主站</a>
+  <a href="index.html" id="footHome" data-home-link data-i18n="backHome">返回主站</a>
 </footer>
 
 <script>
@@ -1005,6 +1010,26 @@
   document.addEventListener("keydown", function (event) {
     if ((event.key === "Escape" || event.keyCode === 27) && $("#navToggle").getAttribute("aria-expanded") === "true") {
       setPageMenu(false, true);
+    }
+  });
+
+  function cameFromIndex() {
+    try {
+      if (!document.referrer) { return false; }
+      var ref = new URL(document.referrer);
+      return ref.origin === location.origin &&
+        (ref.pathname === "/" || /\/index\.html$/.test(ref.pathname));
+    } catch (err) { return false; }
+  }
+
+  document.addEventListener("click", function (event) {
+    if (event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
+    var link = event.target.closest ? event.target.closest("a[data-home-link]") : null;
+    if (!link) { return; }
+    if (cameFromIndex() && history.length > 1) {
+      event.preventDefault();
+      history.back();
     }
   });
 
