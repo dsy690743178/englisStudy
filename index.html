@@ -4323,10 +4323,34 @@
     } catch (err) { finish(); }
   }
 
+  var ttsAudio = null;
+
+  function preferOnlineTts() {
+    var ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+    /* WeChat and UC expose speechSynthesis but routinely stay silent, and their
+       WebViews reject audio started after a timeout has left the tap gesture. */
+    return /MicroMessenger|UCBrowser|UBrowser/i.test(ua);
+  }
+
+  function ttsAudioElement() {
+    if (ttsAudio) { return ttsAudio; }
+    if (typeof document === "undefined") { return null; }
+    ttsAudio = document.createElement("audio");
+    ttsAudio.preload = "auto";
+    ttsAudio.setAttribute("playsinline", "");
+    ttsAudio.style.display = "none";
+    if (document.body) { document.body.appendChild(ttsAudio); }
+    return ttsAudio;
+  }
+
   function playTtsAudio(text) {
     try {
-      var audio = new Audio(TTS_API + encodeURIComponent(text));
-      audio.play().catch(function () {});
+      var audio = ttsAudioElement();
+      if (!audio) { return; }
+      audio.pause();
+      audio.src = TTS_API + encodeURIComponent(text);
+      var played = audio.play();
+      if (played && played.catch) { played.catch(function () {}); }
     } catch (err) { /* speech stays optional when TTS is unavailable */ }
   }
 
@@ -4334,6 +4358,10 @@
     var value = String(text || "").trim();
     if (!value) { return; }
     var interactive = !!(options && options.interactive);
+    if (interactive && preferOnlineTts()) {
+      playTtsAudio(value);
+      return;
+    }
     var synth = typeof window !== "undefined" ? window.speechSynthesis : null;
     if (hasSynth(synth)) {
       warmSpeech();
