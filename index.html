@@ -3493,7 +3493,7 @@
       }
     }
     revealStudyAnswer(q);
-    speak(q.answer);
+    speak(q.answer, { interactive: true });
 
     if (correct) {
       studyState.correct = true;
@@ -3851,7 +3851,7 @@
     var checkBtn = $('[data-action="quiz-check"]');
     if (checkBtn) { checkBtn.disabled = true; }
     completeQuizAnswerUI(q, correct);
-    speak(q.answer);
+    speak(q.answer, { interactive: true });
   }
 
   function nextQuizQuestion() {
@@ -4262,21 +4262,87 @@
   }
 
   /* ================= Text to speech ================= */
-  function canSpeak() {
-    return typeof window !== "undefined" &&
-      "speechSynthesis" in window &&
-      typeof window.SpeechSynthesisUtterance === "function";
+  var speechWarm = false;
+  var speechWarming = false;
+  var speechWarmTimer = null;
+
+  function warmSpeech() {
+    if (speechWarm || speechWarming || typeof window === "undefined") { return; }
+    var synth = window.speechSynthesis;
+    if (!hasSynth(synth)) { return; }
+    speechWarming = true;
+    try {
+      var voices = synth.getVoices();
+      if (voices && voices.length) { speechWarm = true; }
+    } catch (err) { speechWarming = false; return; }
+    if (synth.onvoiceschanged !== undefined) {
+      synth.onvoiceschanged = function () {
+        speechWarm = true;
+        speechWarming = false;
+      };
+    }
+    clearTimeout(speechWarmTimer);
+    speechWarmTimer = setTimeout(function () {
+      speechWarming = false;
+      try { speechWarm = !!(synth.getVoices() && synth.getVoices().length); } catch (err) {}
+    }, 800);
   }
 
-  function speak(text) {
-    if (!text || !canSpeak()) { return; }
+  function hasSynth(synth) {
+    return !!synth && typeof window.SpeechSynthesisUtterance === "function";
+  }
+
+  function localSpeak(text, onFail) {
+    var synth = window.speechSynthesis;
+    var utterance = new window.SpeechSynthesisUtterance(text);
+    utterance.lang = "en-US";
+    utterance.rate = 0.85;
+    var voices = [];
+    try { voices = synth.getVoices() || []; } catch (err) {}
+    utterance.voice = voices.filter(function (voice) {
+      return /^en[-_]us/i.test(voice.lang);
+    })[0] || voices.filter(function (voice) {
+      return /^en/i.test(voice.lang);
+    })[0] || null;
+
+    var settled = false;
+    var finish = function () {
+      if (settled) { return; }
+      settled = true;
+      clearTimeout(timer);
+      try { synth.cancel(); } catch (err) {}
+      onFail();
+    };
+    utterance.onstart = function () { settled = true; clearTimeout(timer); };
+    utterance.onend = function () { settled = true; clearTimeout(timer); };
+    utterance.onerror = finish;
+    var timer = setTimeout(finish, 1500);
     try {
-      window.speechSynthesis.cancel();
-      var utterance = new SpeechSynthesisUtterance(String(text));
-      utterance.lang = "en-US";
-      utterance.rate = 0.85;
-      window.speechSynthesis.speak(utterance);
-    } catch (err) { /* Speech is optional; the app keeps working without it. */ }
+      if (synth.speaking || synth.pending) { synth.cancel(); }
+      synth.speak(utterance);
+    } catch (err) { finish(); }
+  }
+
+  function playTtsAudio(text) {
+    try {
+      var audio = new Audio(TTS_API + encodeURIComponent(text));
+      audio.play().catch(function () {});
+    } catch (err) { /* speech stays optional when TTS is unavailable */ }
+  }
+
+  function speak(text, options) {
+    var value = String(text || "").trim();
+    if (!value) { return; }
+    var interactive = !!(options && options.interactive);
+    var synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+    if (hasSynth(synth)) {
+      warmSpeech();
+      localSpeak(value, function () {
+        if (interactive) { playTtsAudio(value); }
+      });
+      return;
+    }
+    if (interactive) { playTtsAudio(value); }
   }
 
   /* ================= Dictionary lookup (optional enhancement) ================= */
@@ -4288,6 +4354,7 @@
   var DEF_NETWORK_BUDGET = 12;   /* real requests per page load; cache hits are free */
   var DEF_RESULT_LIMIT = 5;
   var DEF_API = "https://dict.englisstudy.us.ci/";   /* the dict-proxy worker, KV-cached */
+  var TTS_API = DEF_API + "tts/";
   var DEF_TIMEOUT_MS = 1500;       /* a blocked or slow proxy must never hold the page */
   var defCache = {};
   var defCacheDirty = false;
@@ -4680,7 +4747,7 @@
       case "result-definitions": showResultDefinitions(); break;
       case "result-retry": retryResult(); break;
       case "result-continue": continueFromResult(); break;
-      case "speak": speak(element.getAttribute("data-speak")); break;
+      case "speak": speak(element.getAttribute("data-speak"), { interactive: true }); break;
       case "confirm-cancel": closeConfirm(); break;
       case "confirm-ok": runConfirm(); break;
       case "show-support": openSupport(); break;
@@ -4783,6 +4850,9 @@
     }
     var heading = document.getElementById("cardTitle") || document.getElementById("certTitle");
     if (heading && document.activeElement === document.body) { heading.focus(); }
+    warmSpeech();
+    document.addEventListener("pointerdown", warmSpeech, { once: true });
+    document.addEventListener("click", warmSpeech, { once: true });
     scheduleLocalDict();
   }
 

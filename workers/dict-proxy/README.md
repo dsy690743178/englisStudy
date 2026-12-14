@@ -1,8 +1,12 @@
 # dict-proxy · 可选词典缓存代理
 
-> **已部署并接入前端。** 内置释义库覆盖题库 1,612 个可查词与前 1.2 万高频词的合并集合（去重后 12,104 词，全部带中文释义）；这个 Worker 只服务库外词，走自定义域名 `https://dict.englisstudy.us.ci/`，国内直连可用。
+> **已部署并接入前端。** 内置释义库覆盖题库 1,612 个可查词与前 1.2 万高频词的合并集合（去重后 12,104 词，全部带中文释义）；这个 Worker 只服务库外词与浏览器朗读兜底，走自定义域名 `https://dict.englisstudy.us.ci/`，国内直连可用。
 
-Deployed and wired into the app. The built-in library still answers every bank word offline; this worker only serves words the library does not know, through the custom domain `https://dict.englisstudy.us.ci/`, reachable from mainland China.
+Deployed and wired into the app. The built-in library still answers every bank word offline; this worker only serves words the library does not know and the browser speech fallback, through the custom domain `https://dict.englisstudy.us.ci/`, reachable from mainland China.
+
+## TTS 兜底
+
+`/tts/<text>` 代理浏览器朗读兜底：主站和查词页在 `speechSynthesis` 不可用或朗读失败时，用 `Audio` 播放这里的音频。Worker 依次尝试 Google TTS 与有道 TTS，只返回真实音频；上游失败返回 502，前端静默降级。该路由不写 KV，音频响应带 7 天边缘缓存。
 
 ## 它解决什么
 

@@ -35,9 +35,9 @@ The front end is one static `index.html` served by GitHub Pages - free, no serve
 
 The home screen also shows a quiet review hint when mistakes exist; it opens the Menu, where the Review entry shows the active count. There are no duplicate Challenge buttons or Challenge-ready reminders.
 
-主题与朗读：自动/浅色/深色主题在首帧渲染前生效，无闪烁；浏览器支持语音合成时会朗读单词与答案，不支持则静默运行。
+主题与朗读：自动/浅色/深色主题在首帧渲染前生效，无闪烁；浏览器语音合成可用时朗读单词与答案，失败或不可用时由自建 Worker 的 `/tts/` 接口兜底播放音频；仍失败则静默运行。
 
-Themes: Auto / Light / Dark, applied before the first paint. Words and answers are read aloud when the browser supports speech synthesis; the app works silently without it.
+Themes: Auto / Light / Dark, applied before the first paint. Words and answers use browser speech synthesis when available; otherwise the app falls back to the Worker's `/tts/` audio endpoint, and stays silent if that also fails.
 
 ## 挑战规则 / Challenge rules
 

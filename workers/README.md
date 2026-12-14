@@ -18,7 +18,7 @@ The app is a single `index.html` served by GitHub Pages and it works offline. A 
    ├─ GitHub Pages (静态 / static)      ← index.html，全部学习功能，永远可离线
    │
    └─ Cloudflare Workers (本目录 / this directory)
-        ├─ dict-proxy      词典 API 代理：缓存、限流、规避 CORS   ← 已部署 dict.englisstudy.us.ci；仅服务内置库之外的词
+        ├─ dict-proxy      词典 API 代理 + TTS 兜底：缓存、限流、规避 CORS   ← 已部署 dict.englisstudy.us.ci；仅服务内置库之外的词与朗读兜底
         ├─ question-gen    动态出题（远期，属 Route D）
         └─ progress-sync   跨设备进度同步（远期）
 ```
@@ -33,7 +33,7 @@ The app is a single `index.html` served by GitHub Pages and it works offline. A 
 | 题库 DSL（`EMOJI_DSL` / `SPELL_DSL` / `SENTENCE_DSL`） | 前端，构建期内联 | 运行时永不请求题库 |
 | 存档 `els_state`（年龄、错题、语言） | 用户设备 localStorage | 学习进度留在本机，Worker 不得接管 |
 | 查词缓存 `els_def_cache` | 用户设备 localStorage | 释义是可选装饰，不是进度 |
-| 词典查询、限流、缓存、清洗 | Worker | 本来就要联网 |
+| 词典查询、TTS、限流、缓存、清洗 | Worker | 本来就要联网 |
 | 未来的动态出题、进度同步 | Worker | 本来就要联网 |
 
 **不可越界的三条** / Three non-negotiables:
@@ -67,7 +67,7 @@ The app is a single `index.html` served by GitHub Pages and it works offline. A 
 
 ### dict-proxy（已部署并接入 / deployed and wired in）
 
-- **现状**：2026-12 起释义改为「内置库优先」——`tools/build/build_dict.py` 在构建期把题库全部可查词（1,612 个）与前 1.2 万高频词合并（去重后 12,104 词，全部带中文释义）从 ECDICT 提取并冻结进 `index.html`，这些词查词零请求、离线可用。内置库未收录的词走本 Worker（自定义域名 `dict.englisstudy.us.ci`，国内直连可用），上游仍是 Free Dictionary API。
+- **现状**：2026-12 起释义改为「内置库优先」——`tools/build/build_dict.py` 在构建期把题库全部可查词（1,612 个）与前 1.2 万高频词合并（去重后 12,104 词，全部带中文释义）从 ECDICT 提取并冻结进 `index.html`，这些词查词零请求、离线可用。内置库未收录的词走本 Worker（自定义域名 `dict.englisstudy.us.ci`，国内直连可用），上游仍是 Free Dictionary API。Worker 同时提供 `/tts/`：浏览器语音合成失败或不可用时，前端用它播放单词/答案音频，上游依次尝试 Google TTS 与有道 TTS，失败静默降级。
 - **为什么需要它**：`*.workers.dev` 在境内被墙，浏览器直连上游也不稳；一个 KV 缓存代理解决可达性、重复请求与限流。
 - **做法**：`dict-proxy/worker.js` —— KV 缓存已查过的词（读多写少，只在未命中时写），已知 miss（404）同样缓存，429 透传不缓存，上游故障返回 502。前端 `index.html` 的 `DEF_API` 指向 Worker 根路径，每个请求带 `AbortController`，超过 `DEF_TIMEOUT_MS`（1.5 秒）即放弃。
 - **明确不做**：不缓存进用户的 `els_state`，不改判分，不存个人信息。

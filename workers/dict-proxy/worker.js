@@ -36,6 +36,43 @@ function jsonResponse(body, status) {
   return new Response(body === null ? "null" : JSON.stringify(body), { status: status, headers: headers });
 }
 
+const TTS_CANDIDATES = [
+  {
+    url: (word) => `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(word)}&tl=en&client=tw-ob`,
+    contentType: (response) => response.headers.get("content-type") || ""
+  },
+  {
+    url: (word) => `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=2`,
+    contentType: (response) => response.headers.get("content-type") || ""
+  }
+];
+
+async function ttsResponse(word) {
+  for (const candidate of TTS_CANDIDATES) {
+    try {
+      const response = await fetch(candidate.url(word), {
+        signal: AbortSignal.timeout(8000),
+        headers: { "User-Agent": "Mozilla/5.0 EnglishLifeSimulator/1.0" }
+      });
+      if (!response.ok) { continue; }
+      const contentType = candidate.contentType(response);
+      if (!/audio|mpeg|mp3|octet-stream/i.test(contentType)) { continue; }
+      const body = await response.arrayBuffer();
+      if (body.byteLength < 1000) { continue; }
+      return new Response(body, {
+        status: 200,
+        headers: Object.assign({
+          "Content-Type": contentType.split(";")[0] || "audio/mpeg",
+          "Cache-Control": "public, max-age=604800"
+        }, CORS_HEADERS)
+      });
+    } catch (error) {
+      /* Try the next upstream; a TTS failure is never fatal to the page. */
+    }
+  }
+  return jsonResponse({ error: "tts unavailable" }, 502);
+}
+
 function cacheKey(word) {
   return "w:" + word;
 }
@@ -96,9 +133,22 @@ export default {
     if (request.method !== "GET") {
       return jsonResponse({ error: "GET only" }, 405);
     }
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/tts/")) {
+      let text = "";
+      try {
+        text = decodeURIComponent(url.pathname.slice("/tts/".length)).trim().toLowerCase();
+      } catch (error) {
+        return jsonResponse({ error: "bad url" }, 400);
+      }
+      if (!/^[a-z][a-z' -]{0,119}$/.test(text) || text.includes("  ")) {
+        return jsonResponse({ error: "bad text" }, 400);
+      }
+      return ttsResponse(text);
+    }
+
     let word = "";
     try {
-      const url = new URL(request.url);
       word = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, "")).toLowerCase();
     } catch (error) {
       return jsonResponse({ error: "bad url" }, 400);
