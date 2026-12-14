@@ -67,15 +67,29 @@ const exportsBlock = [
   "    quizPlan: quizPlan,",
   "    buildQuizQuestions: buildQuizQuestions,",
   "    wordDatabase: wordDatabase,",
+  "    meaningDatabase: meaningDatabase,",
+  "    examDatabase: examDatabase,",
+  "    ensureMeaningDatabase: ensureMeaningDatabase,",
+  "    studyPoolFor: studyPoolFor,",
   "    questionIndex: questionIndex,",
   "    lookupQuestion: lookupQuestion,",
   "    buildEmojiOptions: buildEmojiOptions,",
   "    exampleHtml: exampleHtml,",
   "    thumbName: thumbName,",
   "    startStudy: startStudy,",
+  "    startQuiz: startQuiz,",
+  "    renderQuiz: renderQuiz,",
+  "    finishQuiz: finishQuiz,",
+  "    getResultState: function () { return resultState; },",
+  "    getQuizSession: function () { return quizSession; },",
+  "    resetRuntime: function () {",
+  "      quizSession = null; studyState = null; resultState = null; view = \"home\";",
+  "    },",
   "    newStudyQuestion: newStudyQuestion,",
   "    submitStudy: submitStudy,",
   "    handleStudyEmoji: handleStudyEmoji,",
+  "    handleStudyMeaning: handleStudyMeaning,",
+  "    handleQuizMeaning: handleQuizMeaning,",
   "    getStudyState: function () { return studyState; },",
   "    studyStatsSnapshot: studyStatsSnapshot,",
   "    cleanMistakeEntry: cleanMistakeEntry,",
@@ -200,11 +214,19 @@ if (!app) { fail("the app script did not export its internals"); }
 /* ---- helpers ------------------------------------------------------------ */
 
 /* Where does each question live? The paper draws review questions from younger
-   pools, so a paper at age 13 may contain a spelling question from age 7. */
+   pools, so a paper at age 13 may contain a spelling question from age 7. Ages 6-18
+   are asked for meaning in a paper, so those pools count as well. */
 function sourceAgeMap() {
   const map = {};
+  app.ensureMeaningDatabase();
   Object.keys(app.wordDatabase).forEach(function (age) {
     app.wordDatabase[age].forEach(function (question) {
+      const key = app.questionKey(question);
+      if (!Object.prototype.hasOwnProperty.call(map, key)) { map[key] = Number(age); }
+    });
+  });
+  Object.keys(app.meaningDatabase).forEach(function (age) {
+    app.meaningDatabase[age].forEach(function (question) {
       const key = app.questionKey(question);
       if (!Object.prototype.hasOwnProperty.call(map, key)) { map[key] = Number(age); }
     });
@@ -214,6 +236,7 @@ function sourceAgeMap() {
 
 function summarize(question, ageMap) {
   const key = app.questionKey(question);
+  const expected = question.type === "meaning" ? question.zh : question.answer;
   return {
     type: question.type,
     key: key,
@@ -223,7 +246,8 @@ function summarize(question, ageMap) {
     accept: question.accept || [],
     options: question.options || [],
     optionWords: question.optionWords || [],
-    hasAnswerInOptions: (question.options || []).indexOf(question.answer) !== -1,
+    origin: question.origin || "",
+    hasAnswerInOptions: (question.options || []).indexOf(expected) !== -1,
     srcAge: Object.prototype.hasOwnProperty.call(ageMap, key) ? ageMap[key] : null
   };
 }
@@ -252,6 +276,7 @@ function studySnapshot() {
       accept: question.accept || [],
       options: question.options || [],
       optionWords: question.optionWords || [],
+      origin: question.origin || "",
       example: question.example || "",
       exampleZh: question.exampleZh || ""
     } : null,
@@ -326,7 +351,22 @@ const commands = {
     const entry = state.mistakes && Object.prototype.hasOwnProperty.call(state.mistakes, key)
       ? state.mistakes[key] : null;
     app.setState(null);
-    return { ok: entry ? { count: entry.count, dueAt: entry.dueAt, key: key } : null };
+    if (!entry) { return { ok: null }; }
+    const snap = entry.snap;
+    return { ok: {
+      count: entry.count,
+      dueAt: entry.dueAt,
+      key: key,
+      snap: snap ? {
+        type: snap.type,
+        word: snap.word || "",
+        zh: snap.zh || "",
+        answer: snap.answer,
+        age: snap.age,
+        origin: snap.origin || "",
+        options: snap.options || []
+      } : null
+    } };
   },
 
   /* The review list in order: who is next in line. */
@@ -421,6 +461,162 @@ const commands = {
     return { ok: text };
   },
 
+  /* The challenge as it is on screen: the rendered card for the first question
+     of the demanded type (a review slot may come first in the shuffled paper). */
+  quiz: function (args) {
+    app.setState(defaultState(args.age, args.mistakes));
+    app.startQuiz();
+    const session = app.getQuizSession();
+    let index = 0;
+    if (session && args.type) {
+      const found = session.questions.findIndex(function (q) { return q.type === args.type; });
+      if (found !== -1) { index = found; }
+    }
+    if (session && index !== 0) {
+      session.index = index;
+      app.renderQuiz();
+    }
+    const question = session ? session.questions[session.index] : null;
+    const reply = {
+      question: question ? {
+        type: question.type,
+        answer: question.answer,
+        zh: question.zh,
+        word: question.word || "",
+        origin: question.origin || "",
+        options: question.options || []
+      } : null,
+      card: elementFor("appCard").innerHTML,
+      index: session ? session.index : null,
+      total: session ? session.questions.length : 0
+    };
+    app.resetRuntime();
+    app.setState(null);
+    return { ok: reply };
+  },
+
+  /* One answer on a challenge meaning question: what the paper records.
+     pick: "correct" | "wrong" | an explicit label. */
+  quizAnswer: function (args) {
+    app.setState(defaultState(args.age, args.mistakes));
+    app.startQuiz();
+    const session = app.getQuizSession();
+    const index = session ? session.questions.findIndex(function (q) {
+      return q.type === "meaning";
+    }) : -1;
+    if (!session || index === -1) {
+      app.resetRuntime();
+      app.setState(null);
+      return { ok: null };
+    }
+    session.index = index;
+    const question = session.questions[index];
+    const value = args.pick === "correct" ? question.zh
+      : args.pick === "wrong" ? (question.options.filter(function (label) {
+          return label !== question.zh;
+        })[0] || "")
+      : String(args.pick == null ? "" : args.pick);
+    const button = stubElement("");
+    button.getAttribute = function (name) {
+      return name === "data-value" ? value : null;
+    };
+    app.handleQuizMeaning(button);
+    const reply = {
+      type: question.type,
+      answer: question.answer,
+      zh: question.zh,
+      index: index,
+      score: session.score,
+      answered: session.answered,
+      response: session.responses[index]
+    };
+    app.resetRuntime();
+    app.setState(null);
+    return { ok: reply };
+  },
+
+  /* Answer one recognition-only exam question inside a real Challenge paper.
+     The due mistake is supplied by the test so the exam question is guaranteed
+     to be in the review slots. */
+  examQuizAnswer: function (args) {
+    app.setState(defaultState(args.age, args.mistakes));
+    app.startQuiz();
+    const session = app.getQuizSession();
+    const index = session ? session.questions.findIndex(function (q) {
+      return q.type === "meaning" && q.origin === "exam";
+    }) : -1;
+    if (!session || index === -1) {
+      app.resetRuntime();
+      app.setState(null);
+      return { ok: null };
+    }
+    session.index = index;
+    const question = session.questions[index];
+    const value = args.pick === "correct" ? question.zh
+      : args.pick === "wrong" ? (question.options.filter(function (label) {
+          return label !== question.zh;
+        })[0] || "")
+      : String(args.pick == null ? "" : args.pick);
+    const button = stubElement("");
+    button.getAttribute = function (name) {
+      return name === "data-value" ? value : null;
+    };
+    app.handleQuizMeaning(button);
+    const reply = {
+      type: question.type,
+      origin: question.origin,
+      answer: question.answer,
+      zh: question.zh,
+      options: question.options || [],
+      index: index,
+      score: session.score,
+      answered: session.answered,
+      response: session.responses[index],
+      card: elementFor("appCard").innerHTML
+    };
+    app.resetRuntime();
+    app.setState(null);
+    return { ok: reply };
+  },
+
+  /* Play a whole paper perfectly and let the app finish it: the perfect-run rule,
+     the per-item recompute and the result view are all the app's own. */
+  playPaper: function (args) {
+    app.setState(defaultState(args.age, args.mistakes));
+    app.startQuiz();
+    const session = app.getQuizSession();
+    if (!session) {
+      app.resetRuntime();
+      app.setState(null);
+      return { ok: null };
+    }
+    session.questions.forEach(function (q, i) {
+      const given = q.type === "meaning" ? q.zh : q.answer;
+      session.responses[i] = given;
+      if (q.type === "emoji" ? given === q.answer
+        : q.type === "meaning" ? given === q.zh
+        : app.isAnswerCorrect(q, given)) {
+        session.score += 1;
+      }
+    });
+    app.finishQuiz();
+    const state = app.getState();
+    const result = app.getResultState();
+    const reply = {
+      score: result ? result.score : null,
+      passed: result ? result.passed : null,
+      total: result ? result.items.length : 0,
+      allCorrect: result ? result.items.every(function (item) { return item.correct; }) : false,
+      types: result ? result.items.map(function (item) { return item.question.type; }) : [],
+      age: state ? state.currentAge : null,
+      graduated: state ? state.graduated : null,
+      card: elementFor("appCard").innerHTML
+    };
+    app.resetRuntime();
+    app.setState(null);
+    return { ok: reply };
+  },
+
   /* One definition lookup, as the app runs it: the built-in library first,
      then the cache, then a network call that never happens in the sandbox.
      Resolves to the entry or null, so a local hit is provably request-free. */
@@ -469,6 +665,81 @@ const commands = {
     return { levels: levels, indexed: Object.keys(app.questionIndex).length };
   },
 
+  /* The meaning bank, built lazily from the text bank: what a Challenge draws. */
+  meaningBank: function () {
+    app.ensureMeaningDatabase();
+    const levels = [];
+    Object.keys(app.meaningDatabase).forEach(function (age) {
+      const entries = app.meaningDatabase[age];
+      const bad = [];
+      const seenAnswers = {};
+      let duplicates = 0;
+      entries.forEach(function (entry) {
+        const options = entry.options || [];
+        const identity = app.normalizeAnswer(entry.answer);
+        if (seenAnswers[identity]) { duplicates += 1; }
+        seenAnswers[identity] = true;
+        if (options.length !== 4) { bad.push([entry.answer, "count"]); return; }
+        if (options.indexOf(entry.zh) === -1) { bad.push([entry.answer, "answer"]); return; }
+        if (new Set(options).size !== 4) { bad.push([entry.answer, "duplicate"]); }
+      });
+      levels.push({
+        age: Number(age),
+        type: entries.length ? entries[0].type : null,
+        origin: entries.length ? entries[0].origin : null,
+        count: entries.length,
+        duplicates: duplicates,
+        bad: bad
+      });
+    });
+    return { levels: levels };
+  },
+
+  /* The curated recognition words as they reached the meaning bank. */
+  examBank: function () {
+    app.ensureMeaningDatabase();
+    const levels = [];
+    Object.keys(app.meaningDatabase).forEach(function (age) {
+      const entries = app.meaningDatabase[age].filter(function (entry) {
+        return entry.origin === "exam";
+      });
+      if (!entries.length) { return; }
+      levels.push({
+        age: Number(age),
+        count: entries.length,
+        entries: entries.map(function (entry) {
+          return {
+            type: entry.type,
+            origin: entry.origin,
+            age: entry.age,
+            word: entry.word,
+            zh: entry.zh,
+            answer: entry.answer,
+            options: entry.options || []
+          };
+        })
+      });
+    });
+    return { levels: levels, total: levels.reduce(function (sum, level) {
+      return sum + level.count;
+    }, 0) };
+  },
+
+  /* The plain Study pool at one stage: typed bank plus recognition-only exam words. */
+  studyPool: function (args) {
+    const entries = app.studyPoolFor(args.age);
+    return { ok: entries.map(function (entry) {
+      return {
+        type: entry.type,
+        origin: entry.origin || "",
+        word: entry.word || "",
+        zh: entry.zh || "",
+        answer: entry.answer,
+        options: entry.options || []
+      };
+    }) };
+  },
+
   entries: function (args) {
     const age = args.age;
     return {
@@ -514,6 +785,15 @@ const commands = {
       return name === "data-value" ? args.value : null;
     };
     app.handleStudyEmoji(button);
+    return { ok: studySnapshot() };
+  },
+
+  studyMeaning: function (args) {
+    const button = stubElement("");
+    button.getAttribute = function (name) {
+      return name === "data-value" ? args.value : null;
+    };
+    app.handleStudyMeaning(button);
     return { ok: studySnapshot() };
   },
 

@@ -231,3 +231,55 @@ def test_emoji_study_uses_the_same_repeat_and_mastery_rules(app):
     assert right["correct"] is True
     assert right["stats"]["pendingCount"] == 0
     assert right["stats"]["mastery"] == 100
+
+
+def meaning_question(app, answer: str, zh: str, options):
+    return {"type": "meaning", "origin": "spell", "age": 7, "word": "",
+            "zh": zh, "answer": answer, "accept": [], "options": options}
+
+
+def test_a_meaning_question_is_graded_by_its_chinese_label(app):
+    """The prompt is English, the answer is the Chinese label - not the English word."""
+    options = ["重复", "书包", "家庭", "苹果"]
+    seed_question = meaning_question(app, "repeat", "重复", options)
+    room = app.study(seed=[seed_question])
+    assert room["question"]["type"] == "meaning"
+    assert sorted(room["question"]["options"]) == sorted(options)
+
+    wrong = app.study_meaning("书包")
+    assert wrong["correct"] is False
+    assert wrong["stats"]["wrongCount"] == 1
+    assert wrong["stats"]["pendingCount"] == 1
+
+    right = app.study_meaning("重复")
+    assert right["correct"] is True
+    assert right["stats"]["pendingCount"] == 0
+    assert right["stats"]["mastery"] == 100
+
+
+def test_a_meaning_mistake_saves_a_usable_snapshot(app):
+    options = ["重复", "书包", "家庭", "苹果"]
+    seed_question = meaning_question(app, "repeat", "重复", options)
+    entry = app.record(seed_question, correct=False, age=7)
+    assert entry and entry["count"] == 1
+    assert entry["key"] == "meaning|repeat"
+    snapshot = entry["snap"]
+    assert snapshot["type"] == "meaning"
+    assert snapshot["age"] == 7
+    assert snapshot["origin"] == "spell"
+    assert sorted(snapshot["options"]) == sorted(options)
+
+
+def test_a_meaning_snapshot_must_keep_its_four_labels(app):
+    base = {"type": "meaning", "word": "", "zh": "重复", "answer": "repeat",
+            "accept": [], "age": 7, "origin": "spell",
+            "options": ["重复", "书包", "家庭", "苹果"]}
+    clean = app.clean_entry({"count": 2, "snap": base})["snap"]
+    assert clean and clean["options"] == base["options"]
+    # A snapshot whose labels lost the Chinese prompt cannot be answered: the count
+    # is kept on its own instead of dropping the whole entry.
+    without_answer = dict(base, options=["书包", "家庭", "苹果", "老师"])
+    assert app.clean_entry({"count": 2, "snap": without_answer})["snap"] is None
+    assert app.clean_entry({"count": 2, "snap": without_answer})["count"] == 2
+    assert app.clean_entry({"count": 2, "snap": dict(base, options=["重复"])})["snap"] is None
+

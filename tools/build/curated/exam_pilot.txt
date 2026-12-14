@@ -1,0 +1,103 @@
+# Pilot exam vocabulary: ECDICT zk/gk/cet4 missing from the direct bank.
+# Selected by frequency rank, deduped by Chinese label, manual sense overrides.
+# Format: age|word|zh|tags
+12|problem|问题|zk gk
+12|service|服务|zk gk ielts
+12|begin|开始|zk gk
+12|country|国家|zk gk ielts
+12|program|节目|cet4 cet6 ielts
+12|social|社会的|zk gk cet4 cet6 ky ielts
+12|night|夜晚|zk gk ielts
+12|national|国家的|zk gk cet4 cet6 ky ielts
+12|job|工作|zk gk ielts
+12|kind|种类|zk gk
+12|council|委员会|cet4 cet6 ky ielts
+12|effect|影响|gk cet4 cet6 ky toefl ielts
+12|sit|就座|zk gk
+12|political|政治的|gk cet4 cet6 ky ielts
+12|authority|权力|gk cet4 cet6 ky toefl ielts
+13|appear|出现|zk gk cet4 ky toefl
+13|minister|部长|gk cet4 cet6 ky ielts
+13|community|社区|cet4 cet6 ky toefl ielts
+13|minute|分钟|zk gk toefl ielts
+13|full|全部的|zk gk
+13|consider|考虑|zk gk cet4 cet6 ky toefl
+13|kid|小孩|zk gk cet4 ky
+13|expect|期待|zk gk
+13|require|需要|zk gk cet4 cet6 ky
+13|figure|数字|gk cet4 cet6 ky toefl ielts
+13|centre|中心|zk gk cet4 cet6 ky ielts
+13|add|增加|zk gk cet4 ky
+13|fall|落下|zk gk ielts
+13|available|可用的|zk gk cet4 cet6 ky toefl ielts gre
+14|control|控制|zk gk cet4 ky ielts gre
+14|spend|花费|zk gk
+14|sure|确信的|zk gk
+14|education|教育|zk gk cet4 ky toefl ielts
+14|morning|早晨|zk gk
+14|guy|家伙|cet4 ky ielts gre
+14|decide|决定|zk gk toefl
+14|main|主要的|zk gk cet4 cet6 ky ielts
+14|condition|情况|zk gk cet4 cet6 ky toefl ielts
+14|human|人类|zk gk cet4 ky toefl ielts
+14|economic|经济上的|cet4 cet6 ky toefl ielts
+14|section|部分|gk cet4 cet6 ky toefl ielts
+14|stay|停留|zk gk
+14|death|死亡|zk gk cet4 ky
+15|involve|包括|cet4 cet6 ky toefl ielts
+15|likely|有可能的|gk cet4 cet6 ky
+15|kill|杀死|zk gk cet4 ky
+15|particular|特别的|gk cet4 cet6 ky gre
+15|town|城镇|zk gk ielts
+15|care|关心|zk gk ielts
+15|hard|困难的|zk gk ielts
+15|field|领域|zk gk ielts
+15|former|从前的|gk cet4 ky toefl ielts
+15|management|管理|cet4 cet6 ky ielts
+15|effort|努力|zk gk cet4 cet6 ky
+15|ground|土地|zk gk ielts
+15|drug|药物|zk gk cet4 cet6 ky
+15|leader|领导者|zk gk cet4 cet6
+16|voice|声音|zk gk cet4 cet6 ky
+16|union|联盟|gk cet4 cet6 ky toefl ielts
+16|military|军队|cet4 cet6 ky toefl
+16|lie|谎言|zk gk
+16|trade|贸易|zk gk cet4 cet6 ky ielts
+16|arm|手臂|zk gk
+16|true|真实的|zk gk
+16|club|俱乐部|zk gk cet4 ky ielts
+16|federal|联邦的|cet4 cet6 ky toefl
+16|account|账户|gk cet4 ky toefl ielts
+16|tax|税款|gk cet4 cet6 ky toefl
+16|example|例子|zk gk ielts
+16|player|运动员|gk cet4 cet6 ielts
+16|training|训练|zk gk cet4 cet6 ky ielts
+17|wear|穿着|zk gk toefl ielts
+17|central|中央的|gk cet4 cet6 ky ielts
+17|space|空间|zk gk cet4 cet6 ky ielts
+17|apply|应用|gk cet4 cet6 ky toefl ielts
+17|university|大学|zk gk cet4 cet6 ky
+17|site|地点|cet4 cet6 ky toefl ielts
+17|claim|要求|cet4 cet6 ky toefl ielts gre
+17|quality|品质|gk cet4 cet6 ky toefl ielts
+17|pound|英镑|zk gk cet4 cet6 ky toefl
+17|officer|军官|zk gk cet4 cet6 ky ielts
+17|method|方法|zk gk cet4 cet6 ky ielts
+17|movement|运动|gk cet4 cet6 ky gre
+17|detail|细节|cet4 cet6 ky ielts
+17|recent|最近的|zk gk cet4 cet6 ky toefl
+18|wall|墙壁|zk gk ielts
+18|test|测试|zk gk cet4 cet6 ky ielts
+18|bit|少量|zk gk gre
+18|catch|抓住|zk gk ielts
+18|scheme|方案|cet4 cet6 ky toefl ielts gre
+18|step|步骤|zk gk cet4 cet6 ky
+18|attention|注意|zk gk cet4 ky toefl ielts
+18|achieve|实现|zk gk cet4 cet6 ky toefl ielts
+18|chapter|章节|gk cet4 cet6 ky ielts
+18|organization|组织|gk cet4 cet6 ky ielts
+18|financial|财政的|cet4 cet6 ky toefl ielts
+18|listen|倾听|zk gk
+18|production|制造|gk cet4 cet6 ky ielts
+18|king|国王|zk gk cet4 ky ielts
+18|chance|机会|zk gk cet4 ky toefl ielts

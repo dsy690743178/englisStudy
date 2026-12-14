@@ -33,6 +33,9 @@ npm-debug.log*
 # Downloaded build sources (large, reproducible with tools/build/fetch.py)
 tools/build/cache/
 
+# Local browser-check artifacts (screenshots, sample saves)
+tools/qa/cache/
+
 # AI-generated picture experiments (not used in the published app)
 vibe_images/
 screenshot-*.png

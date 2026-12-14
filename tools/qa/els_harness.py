@@ -130,6 +130,25 @@ class App:
         """Pick one picture option in the study room."""
         return self.call("studyEmoji", value=value)["ok"]
 
+    def study_meaning(self, value: str) -> Dict[str, Any]:
+        """Pick one Chinese label in the study room."""
+        return self.call("studyMeaning", value=value)["ok"]
+
+    def quiz(self, age: int = 6, question_type: Optional[str] = None,
+             mistakes: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Open a Challenge paper and return the first question of a type, as rendered."""
+        return self.call("quiz", age=age, type=question_type, mistakes=mistakes or {})["ok"]
+
+    def quiz_answer(self, age: int = 6, pick: str = "correct",
+                    mistakes: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Answer the first meaning question of a fresh paper."""
+        return self.call("quizAnswer", age=age, pick=pick, mistakes=mistakes or {})["ok"]
+
+    def play_paper(self, age: int = 6,
+                   mistakes: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Play a whole paper perfectly and return the finished result."""
+        return self.call("playPaper", age=age, mistakes=mistakes or {})["ok"]
+
     def example_html(self, answer: str, example: str, example_zh: str = "") -> str:
         return self.call("exampleHtml", answer=answer, example=example, exampleZh=example_zh)["ok"]
 

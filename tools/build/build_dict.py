@@ -71,8 +71,8 @@ def parse_lookup_words(html: str) -> "dict[str, str]":
     """The words the app would look up online, with the question type that owns them.
 
     This mirrors definitionWord() in the app: emoji questions look up their word,
-    spelling questions their answer; only single words of [a-z'-] qualify, so
-    phrases like "the whole body" and anything with digits are left out.
+    spelling and meaning questions their answer; only single words of [a-z'-]
+    qualify, so phrases like "the whole body" and anything with digits are left out.
     """
     def dsl_values(name: str) -> "list[str]":
         match = re.search(r"  var %s = \{(.*?)\n  \};" % name, html, re.S)
@@ -97,6 +97,11 @@ def parse_lookup_words(html: str) -> "dict[str, str]":
                 continue
             answer = parts[1].split("~")[0].strip().lower()
             words.setdefault(answer, "spell")
+    for stage in dsl_values("EXAM_DSL"):
+        for entry in stage.split(";"):
+            word = entry.split("|")[0].strip().lower()
+            if word:
+                words.setdefault(word, "meaning")
     return {word: kind for word, kind in words.items() if re.fullmatch(r"[a-z'-]+", word)}
 
 

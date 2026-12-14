@@ -513,6 +513,19 @@
     transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
   }
   .option-glyph { line-height: 1; }
+  .option-text {
+    width: 100%;
+    font-size: 1.02rem; line-height: 1.45; font-weight: 700;
+    letter-spacing: 0; text-align: left;
+  }
+  .option-grid.is-text { grid-template-columns: 1fr; }
+  .prompt-en {
+    font-size: clamp(1.25rem, 4vw, 1.75rem);
+    line-height: 1.35;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
   .net-chip {
     display: inline-flex; align-items: center;
     padding: 6px 10px;
@@ -1419,6 +1432,7 @@
 
     /* Shared by the review list, Study and the result page */
     typeEmoji:        ["Picture", "看图"],
+    typeMeaning:      ["Meaning", "选中文"],
     typeSpell:        ["Spell", "拼写"],
     typeSentence:     ["Sentence", "翻译"],
     itemAge:          ["Age %s", "%s 岁"],
@@ -1469,6 +1483,8 @@
     noPressure:       ["No pressure.", "没有压力。"],
     growAtPace:       ["Grow at your own pace.", "按自己的节奏成长。"],
     whichPicture:     ["Which picture matches this word?", "哪张图片对应这个单词？"],
+    chooseMeaning:    ["Choose the correct meaning", "选出正确的中文意思"],
+    chooseTranslation:["Choose the correct translation", "选出正确的译文"],
     writeInEnglish:   ["Write it in English", "用英文写出"],
     translateSentence:["Translate this sentence into English", "将这个句子翻译成英文"],
     yourAnswer:       ["Your English answer", "你的英文答案"],
@@ -1864,7 +1880,7 @@
      The count is authoritative; the snapshot is what review renders and what review slots draw. */
   function cleanSnapshot(snap) {
     if (!snap || typeof snap !== "object" || Array.isArray(snap)) { return null; }
-    var type = snap.type === "emoji" || snap.type === "spell" || snap.type === "sentence" ? snap.type : "";
+    var type = snap.type === "emoji" || snap.type === "meaning" || snap.type === "spell" || snap.type === "sentence" ? snap.type : "";
     var answer = typeof snap.answer === "string" ? snap.answer : "";
     if (!type || !answer) { return null; }
     var clean = {
@@ -1900,6 +1916,20 @@
       if (glyphs.length !== 4 || !hasAnswer) { return null; }
       clean.options = glyphs;
       clean.optionWords = words;
+    } else if (type === "meaning") {
+      /* The correct label lives in zh, not in answer, so a meaning snapshot is useless
+         unless its four labels still contain that Chinese prompt. */
+      var labels = [];
+      var labelList = Array.isArray(snap.options) ? snap.options : [];
+      var hasMeaningAnswer = false;
+      for (var m = 0; m < labelList.length; m++) {
+        if (typeof labelList[m] !== "string" || !labelList[m]) { continue; }
+        labels.push(labelList[m]);
+        if (labelList[m] === clean.zh) { hasMeaningAnswer = true; }
+      }
+      if (labels.length !== 4 || !clean.zh || !hasMeaningAnswer) { return null; }
+      clean.options = labels;
+      clean.origin = meaningOrigin(snap.origin);
     }
     return clean;
   }
@@ -1942,6 +1972,9 @@
     };
     if (typeof age === "number" && age % 1 === 0 && age >= 1 && age <= MAX_AGE) {
       snap.age = age;
+    } else if (typeof question.age === "number" && question.age % 1 === 0 &&
+      question.age >= 1 && question.age <= MAX_AGE) {
+      snap.age = question.age;
     } else {
       var hit = lookupQuestion(mistakeKey(question));
       snap.age = hit ? hit.age : ((state && state.currentAge) || 1);
@@ -1949,6 +1982,9 @@
     if (question.type === "emoji") {
       snap.options = (question.options || []).slice();
       snap.optionWords = (question.optionWords || []).slice();
+    } else if (question.type === "meaning") {
+      snap.options = (question.options || []).slice();
+      snap.origin = meaningOrigin(question.origin);
     }
     return snap;
   }
@@ -2538,6 +2574,13 @@
     return days === 1 ? t("dueTomorrow") : t("dueInDays", days);
   }
 
+  function questionTypeLabel(type) {
+    if (type === "emoji") { return t("typeEmoji"); }
+    if (type === "meaning") { return t("typeMeaning"); }
+    if (type === "spell") { return t("typeSpell"); }
+    return t("typeSentence");
+  }
+
   function renderReview() {
     var card = $("#appCard");
     if (!card) { return; }
@@ -2551,9 +2594,9 @@
     for (var i = 0; i < entries.length; i++) {
       var entry = entries[i];
       var q = entry.question;
-      var prompt = q.type === "emoji" ? q.word : q.zh;
-      var promptAttr = q.type === "emoji" ? "" : ' lang="zh-CN"';
-      var typeLabel = t(q.type === "emoji" ? "typeEmoji" : (q.type === "spell" ? "typeSpell" : "typeSentence"));
+      var prompt = q.type === "emoji" ? q.word : q.type === "meaning" ? q.answer : q.zh;
+      var promptAttr = q.type === "emoji" || q.type === "meaning" ? "" : ' lang="zh-CN"';
+      var typeLabel = questionTypeLabel(q.type);
       var spoken = q.type === "emoji" ? q.word : q.answer;
       listHtml +=
         '<li class="result-item">' +
@@ -2564,7 +2607,7 @@
             '<span class="result-tag">' + esc(dueLabel(entry.dueAt)) + '</span>' +
           '</div>' +
           '<p class="result-prompt"' + promptAttr + '>' + esc(prompt) + '</p>' +
-          '<p class="result-line">' + esc(t("correctAnswer")) + ': <strong>' + esc(q.answer) + '</strong> ' +
+          '<p class="result-line">' + esc(t("correctAnswer")) + ': <strong>' + esc(q.type === "meaning" ? q.zh : q.answer) + '</strong> ' +
             answerButtonHtml(spoken) + '</p>' +
           exampleHtml(q) +
         '</li>';
@@ -2944,6 +2987,17 @@
     17: "科技改变了我们交流的方式|Technology has changed the way we communicate~Technology has changed how we communicate;保护环境是每个人的责任|Protecting the environment is everyone's responsibility~It is everyone's responsibility to protect the environment~It's everyone's responsibility to protect the environment;他提出了一个创新的解决方案|He came up with an innovative solution~He put forward an innovative solution;互联网使我们能够随时随地学习|The Internet allows us to learn anytime and anywhere~The Internet enables us to learn anytime, anywhere;尽管面临许多困难，他仍然保持乐观|Despite many difficulties, he remained optimistic~Even though he faced many difficulties, he remained optimistic;阅读不仅能增长知识，还能开阔视野|Reading can not only increase our knowledge but also broaden our horizons~Reading not only increases our knowledge but also broadens our horizons;人们普遍认为健康比财富更重要|It is widely believed that health is more important than wealth~Most people believe that health is more important than wealth~It's widely believed that health is more important than wealth;这次会议将讨论气候变化的影响|This meeting will discuss the impact of climate change~This meeting will discuss the effects of climate change;只有通过合作，我们才能解决这个问题|Only through cooperation can we solve this problem~We can only solve this problem through cooperation;随着人口增长，城市变得越来越拥挤|As the population grows, cities are becoming more and more crowded~With the population growing, cities are becoming increasingly crowded;他决定把奖金捐给慈善机构|He decided to donate the prize money to charity~He decided to give the prize money to charity;这首歌让我想起了我的童年|This song reminds me of my childhood~This song makes me think of my childhood;互联网彻底改变了人们获取信息的方式|The Internet has completely changed the way people get information~The Internet has totally changed how people access information;政府应当采取更严厉的措施来保护环境|The government should take stricter measures to protect the environment~The government ought to take stronger measures to protect the environment;越来越多的年轻人选择在大城市生活|More and more young people choose to live in big cities~An increasing number of young people choose to live in large cities;这个问题需要在全球范围内得到解决|This problem needs to be solved on a global scale~This issue must be addressed globally;污染是城市面临的最严重的问题之一|Pollution is one of the most serious problems facing cities~Pollution is among the biggest challenges that cities face;志愿服务让学生更好地了解社会|Voluntary work helps students understand society better~Volunteering helps students get a better understanding of society;这项研究揭示了睡眠对记忆的影响|This study reveals the impact of sleep on memory~The research shows how sleep affects memory;政府不应当低估教育在社会发展中的作用|Governments should not underestimate the role of education in social development~The government should not underestimate how important education is for social development;技术进步改变了我们获取信息的方式|Technological advances have changed the way we access information~Advances in technology have changed how we get information;环境保护不仅需要政府行动，也需要个人参与|Protecting the environment requires not only government action but also individual participation~Environmental protection requires both government action and individual involvement;这项研究有助于我们理解睡眠与记忆之间的关系|This research helps us understand the relationship between sleep and memory~This study helps us understand how sleep and memory are connected;越来越多的人意识到心理健康的重要性|More and more people are realizing the importance of mental health~An increasing number of people have realized how important mental health is;互联网使人们即使远隔千里也能保持联系|The Internet allows people to stay in touch even when they are far apart~The Internet enables people to keep in touch even over long distances;我们应该在经济发展与环境保护之间取得平衡|We should strike a balance between economic development and environmental protection~We need to balance economic development against environmental protection;这次展览让我们思考传统与现代的关系|This exhibition encourages us to think about the relationship between tradition and modernity~The exhibition makes us reflect on how tradition relates to modern life;教师素质比学校规模更重要|The quality of teachers matters more than the size of schools~Good teachers matter more than large school buildings;只有充分了解问题，我们才能找到有效解决办法|Only by fully understanding the problem can we find an effective solution~We cannot find an effective solution unless we fully understand the problem;志愿服务为年轻人提供了回馈社会的机会|Volunteering gives young people opportunities to give back to society~Volunteer work provides young people with chances to contribute to society;我应该不用再这样做了|I should never have to do that.;那儿除了我，一个人都没有|There was no one there besides me.;有了我，我们已经多一个人了|And with me, we are yet one more.;如果我可以像那样的话…|If I could be like that...;我没有不喜欢的|I do not have anything I do not like.;你什么时候给我做事|When have you ever done anything for me?;我们之中任何一个都能做到|Any one of us could do it.;你想知道她是谁吗|Would you like to know who she is?;你想知道我是怎么做的吗|Would you like to know how I did that?;你觉得对此该做什么|What do you think should be done about it?;我想和你一起走|I would like to go with you.~I'd like to come with you.;我不知道我有没有时间|I don't know if I have the time.~I don't know whether I have time or not.;你什么时候认识我的|When did you get to know me?~When do you know me from?;我也好想去看喔|I too would like to go see it.~I'd like to see it as well.;她为他做了所有她能做的事|She did everything she could for him.;在他们控制我们之前，我们先制服他们|Get them before they get us.;一个是新的，另一个是旧的|One is new, and the other is old.~One is new, the other is old.;你不知道怎么做，不是吗|You don't know how to do that, do you?;我不知道我能不能做|I don't know if I can do it.;我不知道我还有没有|I don't know if I still have it.;我不知道现在应该做什么|I don't know what I should do now.;我不认识他，他是谁|I don't know him, who is he?;我想再去那里一次|I want to go there once more.;我觉得我们不应该那样做|I don't think we should do that.;我也过得很愉快|I also had a very good time.;最后她没有来|After all she did not come.;我不知道，也不想知道|I don't know and I don't want to know.~I don't know and don't want to know.~I don't know, nor do I care.;你的书是这本还是那本|Which is your book, this one or that one?~Which book is yours, this one or that one?;我有一点时间，但总是不多…|I have some time, but never very much...;有什么你想要但是没有的东西吗|Is there anything you want that you don't have?;我们很想去|We would like to go very much.;我非常想离开|I would very much like to go.;您空闲时间喜欢做什么|What do you like to do in your free time?~What do you like doing in your free time?~What do you like doing in your spare time?~What do you enjoy doing in your spare time?;你愿意让我送你回家吗|Would you like me to see you home?;当时只有三人|There was only three people at that time.;我要看一下这个|I want to have a look at this one.;我凭什么花时间做这事|Why should I take the time to do that?;她或许知道我们在这儿|She might know that we are here.;如果你想，你可以来|You may come if you like.;我明白你为甚么不想去了|I see why you don't want to go there.;我要在这里工作一整天|I was going to work here all day.;有的人是好的，有的人是坏的|Some people are good, some people are bad.;放心，没事的|Come on, everything will be all right.;你更喜欢哪个，这个还是那个|Which do you like better, this or that?;你没必要马上去做|You don't need to do that at once.~You need not do it at once.~You don't need to do it right away.~You don't need to do that right away.;我们对你知道得不多|We know so little about you.;我现在想回家了|I would like to go home now.;在这里一直有那么多人吗|Are there always so many people here?;怎么这么多人啊|Why are there so many people?;这是我身上所有的钱|This is all the money I have on me.;那里人好多|There were so many people.;我刚才正要找你|I was about to go look for you.~I was just about to come looking for you.;你还有什么别的想知道的吗|Is there anything else that you want to know?~Is there anything else you want to know?;我知道你还是想跟我一起|I know that you still want to be with me.;我认为我该马上去工作|I think I should get right to work.;我觉得我不太喜欢这游戏|I don't think I like this game very much.~I don't think that I like this game very much.;她会尽量按时赶来的|She will do her best to be here on time.;你有时间的时候就来看看我吧|Come and see me when you have time.;我在这里很长一段时间了|I have been here for a long time.~I've been here a long time.;我认为那是个好日子|I think it was a good day.;我出去一会儿|I'm going out for a while.;我有东西想给你看看|I would like to show you something.~I've got something I want to show you.;在这个城市，很难打到的|In this city, it's hard to get one.~It's very hard getting a taxi in this city.~In this city finding a taxi is complicated.;不想说的话不用说|You don't have to say anything you don't want to say.;我喜欢旧车胜于新车|I like the old car more than the new.;你还有什么事情需要我去做的吗|Is there anything else you want me to do?;我想知道她的名字|I would like to know her name.;现在，你想让我怎么做|Now, what do you want me to do?;很多人不知道怎么做|A lot of people don't know how to do that.;我爱你，但是你不知道这一切|I love you, but you don't know everything.;因为他是个友好的人，所以大家都喜欢他|People like him because he is kind.;如果你要你可以去|You can go if you want to.;我感觉你不是真的关心我|I feel like you don't really care about me.;有时候不知道的|I don't know if there's time.;我知道你的一些学生不喜欢你|I know some of your students don't like you.~I know that some of your students don't like you.;不知道他什么时候回来|I don't know when he will come back.;我不知道她什么时候会回来|I don't know when she will come back.~I don't know when she'll be back.;我不知道他什么时候会来|I don't know when he will come.;我真的认为我们该做|I really think we should do this.;以我的角度来看，他是对的|The way I see it, he is right.;你想我把这东西放在哪里|Where would you like me to put this?;我没时间再跟你说话了|I have no more time to talk with you.;我觉得我们应该一起去|I think we should all go together.;我们那时寻找的就是他|He is the one we were looking for.;这些人当中有些长得很像|Some of these people look a lot like each other.;这个还头一回听说|This is the first time I have heard about it.;我不知道能不能帮上忙|I don't know if I can help.;我不知道它是好是坏|I don't know whether it's good or not.;是你不能还是你不想|Is it that you can't or that you don't want to?;有是有的，不过远了一点|There is one, but it's a little far.;付出什么，就会得到什么|What you give, you will get it back.;我不喜欢你和我说话的口气|I don't like the way you talk to me.;一个人帮不了许多个，但许多人能帮助一个|One can't help many, but many can help one.;我不知道这是不是真的|I don't know if it's true or not.~I don't know if it's true.~I don't know if this is true.;我看我帮不上你多少忙|I don't think I can help you very much.~I don't think that I can help you very much.;你一直都知道，却什么都没做|You knew all this time, but you did nothing.;我认识他但是我不知道他的名字|I know him, but I don't know his name.;你真想让我马上到那里去吗|Do you really want me to go there right now?;我可以帮你打电话|I can make a call if you like.;那时你在学校吗|Were you at school at that time?;我不知道如果没了你我还能做什么|I don't know what I would do without you.;我想听听关于你的事情|I would like to learn something about you.;没有人有话可说|No one had anything left to say.;我不来谁来呀|If I don't come, who will?;我今天玩得很开心|I had a very good time today.;现在是买它的最好时机|Now is a great time to buy one of those.;我觉得你应该多休息一会儿|I think you should get more rest.;是吗？那说来听听啊|Well, tell me about it, then!;你确定不要我跟你一起去吗|Are you sure you don't want me to go with you?;出去！我不想跟你说|Get out! I don't want to talk to you!",
     18: "如果我有更多时间，我会学另一门语言|If I had more time, I would learn another language~If I had more time, I would study another language~If I had more time, I'd learn another language~If I had more time, I'd study another language;成功的秘诀在于坚持不懈|The secret to success lies in persistence~The secret of success is persistence~The key to success is persistence;我们应该珍惜与家人共度的时光|We should cherish the time we spend with our families~We should treasure the time we spend with our families;无论结果如何，我都不会后悔自己的选择|No matter what the result is, I will not regret my choice~Whatever the result is, I will not regret my choice~No matter what the result is, I won't regret my choice~Whatever the result is, I won't regret my choice;人们对人工智能的未来看法不一|People have different views on the future of artificial intelligence~Opinions differ on the future of artificial intelligence;正是那次旅行改变了我对生活的看法|It was that trip that changed my view of life~That trip was what changed my view of life;与其抱怨，不如采取行动|Rather than complain, we should take action~Instead of complaining, we should take action;他能够在压力下保持冷静|He is able to stay calm under pressure~He can stay calm under pressure~He's able to stay calm under pressure;没有你的帮助，我不可能完成这个项目|I could not have finished this project without your help~I couldn't have completed this project without your help~I couldn't have finished this project without your help;越来越多的人开始重视心理健康|More and more people are paying attention to mental health~An increasing number of people are paying attention to mental health;教育的目的不仅是传授知识，更是培养思考能力|The purpose of education is not only to pass on knowledge but also to develop thinking skills~The purpose of education is not only to teach knowledge but also to cultivate the ability to think;我们应该为子孙后代留下一个更好的世界|We should leave a better world for future generations~We should leave future generations a better world;如果每个人都能多一点耐心，世界会变得更好|If everyone could be a little more patient, the world would be a better place~If everybody were a little more patient, the world would be better;正是这次经历让我意识到自信的重要性|It was this experience that made me realize the importance of confidence~This experience was what made me realize how important confidence is;真正的进步来自日复一日的坚持而不是运气|Real progress comes from day by day effort rather than luck~True progress comes from steady effort rather than good luck;我们越是了解这个世界，就越有责任去保护它|The more we understand the world, the more responsible we are to protect it~The better we understand the world, the more we should protect it;教育不应只是为职业做准备|Education should not only prepare us for a job~Education should not merely be a preparation for work;任何一个社会都不可能永远停滞不前|No society can stay the same forever~No society can remain unchanged forever;他之所以被尊敬，是因为他始终诚实|He is respected because he has always been honest~He is respected for his honesty;无论技术如何发展，人与人之间的关怀永远不会过时|No matter how technology develops, care between people will never go out of date~However much technology advances, human concern will never become outdated;要是我昨晚早点睡，今天就不会这么累了|If I had gone to bed earlier last night, I would not be so tired today~Had I gone to bed earlier last night, I would not be so tired today;正是家人的支持让我能够坚持下来|It was my family's support that enabled me to keep going~My family's support was what enabled me to persevere;我们应该采取措施，以免同样问题再次发生|We should take measures to prevent the same problem from happening again~We should take action so that the same problem does not happen again;无论任务多么艰巨，我们都不应轻易放弃|No matter how difficult the task may be, we should not give up easily~However challenging the task may be, we should not give up easily;这本书让我意识到，成功往往来自一次次小小的努力|This book made me realize that success often comes from small efforts made again and again~This book helped me understand that success usually results from consistent small efforts;如果年轻人不参与公共事务，他们就无法影响社会变革|If young people do not participate in public affairs, they cannot influence social change~Young people cannot bring about social change unless they participate in public affairs;我们珍惜一个地方，不仅因为它的美丽，也因为那里的回忆|We cherish a place not only for its beauty but also for the memories it holds~We value a place both for its beauty and for the memories we have there;真正重要的是我们如何面对失败，而不是是否失败|What truly matters is not whether we fail but how we respond to failure~What really matters is how we deal with failure rather than whether we fail;技术越是发展，人与人之间的理解就越需要真诚|The more technology advances, the more we need genuine understanding between people~As technology develops, sincere understanding between people becomes increasingly important;一个社会的进步，应当体现在它如何对待最弱势的成员|The progress of a society should be reflected in how it treats its most vulnerable members~How a society treats its weakest members shows how much progress it has made;如果我是你，我就不做那件事|If I were you, I would not do it.;我如果能做，就做|I would do it if I could.;那我现在应该做什么呢|So, what should I do now?;如果是这样的话，我们该做什么|If so, what should we do?;你说尽他的坏话，但我依然喜欢他|For all you say about him, I still like him.;当时我什么都不能做|There was nothing I could do at that time.~There was nothing that I could do at that time.;你想要什么时候见他|When would you like to see him?;我真的很想知道他为什么做了像那样的事|I would really like to know why he did something like that.;如果我现在不做，就永远也不会做|If I don't do it now, I never will.;如果我要的比他多呢|What if I want it more than he does?;我不知道我是否有时间做|I don't know if I have time to do it.;如果你不喜欢我的方法，就用你自己的方法去做吧|Do it your own way if you don't like my way.;我不知道什么时候要在那里|I don't know when I should be there.~I don't know when I need to be there.;他这样已经不是第一次了|It's not the first time that he's being like this.;如果你不想的话也没问题|If you don't want to do it, you don't have to.;你在这儿的时候想做什么|What would you like to do while you're here?~What do you want to do while you're here?;如果时间充裕，我可以做得更好的|I could have done better if I had had more time.;你就算不想做，也一定要做|You must do it even if you don't want to.;你必须要做，即使你不想做也没办法|You have to do it even if you don't want to.;你不妨告诉我一切|You may as well tell me all about it.;别人可以随便怎么想，只要他们的想法与我的相同|Other people can think what they want, as long as they think like I do.;这太秘密了，连我都不知道它是关于什么的|It's so secret that even I don't know what it's all about.;你爱拿多少就拿多少|Take as much as you like.;我越了解人，我就越喜欢动物|The more I know about people, the more I like animals.;如果你不一起去的话，我也不想去了|I don't want to go if you don't go with me.;认识的人愈多，见面的时间就愈少|The more people you know, the less time you have to see them.;至于我，我没有什么更多要说的|As for me, there is nothing more I want to say.;我除了他的名字之外，就甚么也不知道了|I don't know anything about him, other than his name.;就算你不想，你也得走|Even if you don't want to, you have to go.;如果你不想去，就不必去了|If you don't want to go, you don't need to.;她只说到时候你们就知道了|All she said was that we would know when the time came.;如果我那么做你会怎么想|What would you think if I did that?;我现在可以回家吗|Is it all right if I go home now?;我不知道这是什么东西，但是它很大|I don't know what it is, but it's something very big.;既然你们这么说，那让我再想想|Since you all say that, I must think again.;她一劳永逸地告诉我，她不想再见我了|She told me once and for all that she did not want to see me again.;我真的很想知道他为甚么会做出这种事来|I would really like to know why he did such a thing.;如果你们不想帮我们可以不用帮|You don't have to help us if you don't want to.;你想做也还是可以做|You may still do that if you want to.;做好事是不够的，还必须做得很好|It is not enough to do good  one must also do it well.;如果你想要，你可以拥有它|If you want it, you can have it.;这个东西，要是你喜欢，就拿去吧|If you like it, you can keep it!;你们从前很好，现在更好了|You all were very good before, and now you're even better.;我没有你那么喜欢音乐|I don't like music as much as you do.~I'm not as fond of music as you are.~I am not so fond of music as you are.;要是我是你，我就会去|I would go if I were you.;我把他当成自己的好友之一|I think of him as one of my good friends.;因为他们看到的人是我，所以他们可能会认为是我干的|Since I was the one they saw, they might think I was the one who did that.;我该走这条路，还是那条路|Should I go this way, or that way?;我不知道你想讲的是什么，但是我喜欢|I don't know what you are trying to say, but I like it.;我们看东西不是看其实质，而是以我们的主观意识看它们的|We don't see things as they are, but as we are.;当你爱的人不爱你怎么办|What are you going to do when the one you love does not love you.;如果你没好话说，那就什么都别说|If you don't have anything nice to say, don't say anything at all.;我做得不如以前好了|I don't do that as well as I used to.;我不知道你喜不喜欢她|I don't know whether you like her or not.;我不确定，但我觉得我知道要去哪里|I'm not sure, but I think I know where to go.;我感觉我来过这里|I feel like I have been here before.;我天黑后不喜欢出门|I don't like to go out when it's dark.~I don't like to go out after dark.;没有人说得出来她在哪里|No one could tell where she was.;你喜欢哪一块？这块还是那块|Which one do you prefer, this one or that one?;你应该偶尔照顾孩子|You should look after the children from time to time.;你不想跟我说就不用说|You don't have to tell me if you don't want to.~If you don't want to talk about it, that's fine.;这并不像一般人觉得的那么容易|It's not as easy to do that as people think.;要是你不喜欢，就别吃|If you don't like it, don't eat it.~If you don't like it, then don't eat it.;再做一次，和之前一样|Do it again, the same as last time.;我甚至不想去想会发生什么|I don't even want to think about what could happen.;那个没你想象的那么难|It's not as hard as you think.~It's not as difficult as you think.~It is not so difficult as you think.;世事变幻无常，人不能因循守旧、一成不变|Things change from time to time, and one should change with them.;我想在一个人人相亲相爱的世界里生活|I want to live in a world where people love one another.;我觉得很难用一天时间做完所有这些工作|I think it's hard to finish all this work in one day.~I find it difficult to do all this work in a day.;我回家之前没有足够的时间做那件事|I don't have enough time to do that before I go home.;我不知道，我现在应该做什么|I don't know what I should be doing right now.;说实话，我并不喜欢你|To be honest, I don't like you at all.;我想帮他，但不知如何|I'd like to help him, but I don't know how.;我会很高兴看见你|I would so love to see you.;我不知道我是否可以去派对|I don't know if I can go to the party.;如果你想的话我还会回到这里|If you want, I will come back here.;你乘公车去的话，可以省掉三分之二的时间|If you go by bus, you can get there in about one-third of the time.;离开之前，我想见见你|Before I leave, I would like to see you.;这是本好书，但那本更好|This is a good book, but that one is better.;我不知道你是否和我有一样的感觉|I don't know if you feel the same as I do.;你啥时候来看我|When are you going to come and see me?;我宁愿您休一天假|I would rather you had a day off.;那是我一生中最美好的时光之一|That was one of the best times of my life.;你真的觉得我会帮你吗|Did you really think I was going to help you?~Do you really think I would help you?;它会让你思考起在你思想里考虑的事情|It will make you think about the things you think about in your thoughts.;只有当你让人看见他是什么德性他才会变好|Man will only become better when you make him see what he is like.;上次来吃的时候是很美味的|The food was really good the last time I was here.~Their food was great last time.~The food was very good when I was last here.;是挺好看的，但我不喜欢红色|Yes, it's pretty, but I don't like red.;知道的不说，说的不知道|Those who know won't say, and those who will don't know.;不如一起去看电影吧|Would you like to go see a movie with me?;去年的今天是星期几|What day of the week was it this time last year?;无论你想去还是不想去，你也要去|You have to go there whether you like it or not.;不久后，他恢复了健康|It was not long before he got well.~Before long, he had recuperated.;不管你想不想，我们必要那样做|Whether you like it or not, we have to do it that way.;我们那时在谈论事情，但我不记得是什么了|We were talking about something at that time, but I don't remember what.;我很久没见他了|It's been a very long time since I saw him last.;有些事我要跟你说，而且我知道你不会喜欢|There's something I need to tell you, and I know you're not going to like it.;你干脆也来吧|You might as well come, too.;无论怎么去想我都搞不清楚|No matter how much I think about it, I don't understand it.~No matter how much I think about it, I can't understand it.~No matter how much I consider it I do not understand.;给你解释这为什么行不通要花很多时间|It would take me too much time to explain to you why it's not going to work.;真是好久不见啊|It's been a long time since we last saw each other.;有人告诉我我不用做|I was told that I don't need to do that.;如果可以的话，我现在就想回家|If possible, I would like to go home now.;我很想跟你一起去，但重点是我不能去|I'd like to go with you, but as it is I can't.;我每次见到你就会想起你的母亲|Every time I see you, I think of your mother.;因为你我们才迟了|It's because of you that we were late.;我得知道我们要什么时候到|I need to find out when we need to be there.;没关系，以后不这么说就好了|It's fine, just make sure you don't say that again.;你如果需要帮助，就告诉我|If you should need any help, just let me know.;因为我懂你而且你不是那样子|Because I know you and you aren't like that."
   };
+  /* Exam-only words: recognition questions generated from the curated pilot.
+     Same shape as the other word data, so the app still boots from one file. */
+  var EXAM_DSL = {
+    12: "problem|问题;service|服务;begin|开始;country|国家;program|节目;social|社会的;night|夜晚;national|国家的;job|工作;kind|种类;council|委员会;effect|影响;sit|就座;political|政治的;authority|权力",
+    13: "appear|出现;minister|部长;community|社区;minute|分钟;full|全部的;consider|考虑;kid|小孩;expect|期待;require|需要;figure|数字;centre|中心;add|增加;fall|落下;available|可用的",
+    14: "control|控制;spend|花费;sure|确信的;education|教育;morning|早晨;guy|家伙;decide|决定;main|主要的;condition|情况;human|人类;economic|经济上的;section|部分;stay|停留;death|死亡",
+    15: "involve|包括;likely|有可能的;kill|杀死;particular|特别的;town|城镇;care|关心;hard|困难的;field|领域;former|从前的;management|管理;effort|努力;ground|土地;drug|药物;leader|领导者",
+    16: "voice|声音;union|联盟;military|军队;lie|谎言;trade|贸易;arm|手臂;true|真实的;club|俱乐部;federal|联邦的;account|账户;tax|税款;example|例子;player|运动员;training|训练",
+    17: "wear|穿着;central|中央的;space|空间;apply|应用;university|大学;site|地点;claim|要求;quality|品质;pound|英镑;officer|军官;method|方法;movement|运动;detail|细节;recent|最近的",
+    18: "wall|墙壁;test|测试;bit|少量;catch|抓住;scheme|方案;step|步骤;attention|注意;achieve|实现;chapter|章节;organization|组织;financial|财政的;listen|倾听;production|制造;king|国王;chance|机会"
+  };
   /* END:WORDDATA */
 
   function parseEmojiPool(dsl) {
@@ -2973,6 +3027,33 @@
     return pool;
   }
   
+  /* Exam-only words are recognition items: the English word is the prompt and the
+     Chinese label is the answer. They never enter the typed spelling bank. */
+  function parseExamPool(dsl, level) {
+    var entries = String(dsl || "").split(";");
+    var pool = [];
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i].trim();
+      if (!entry) { continue; }
+      var parts = entry.split("|");
+      if (parts.length < 2) { continue; }
+      var word = parts[0].trim().toLowerCase();
+      var zh = parts[1].trim();
+      if (!word || !zh || !/^[a-z]+(?:-[a-z]+)*$/.test(word)) { continue; }
+      pool.push({
+        type: "meaning",
+        origin: "exam",
+        age: level,
+        word: word,
+        zh: zh,
+        answer: word,
+        accept: [],
+        options: []
+      });
+    }
+    return pool;
+  }
+
   function parseTextPool(dsl, type) {
     var entries = String(dsl || "").split(";");
     var pool = [];
@@ -3084,6 +3165,182 @@
     return '<button type="button" class="option" data-action="' + action + '" data-value="' +
       esc(glyph) + '" data-word="' + esc(word) + '">' +
       '<span class="option-glyph">' + esc(glyph) + '</span></button>';
+  }
+
+  function meaningOptionHtml(action, label) {
+    return '<button type="button" class="option" data-action="' + action + '" data-value="' +
+      esc(label) + '"><span class="option-text">' + esc(label) + '</span></button>';
+  }
+
+  /* ---- Meaning questions: the text bank read backwards ----
+
+     The exam tests recognition, not production, so every spelling and sentence entry can be
+     asked as "what does this English mean?" using the Chinese prompt it already has. Nothing
+     new is authored: Study keeps the typed version and a Challenge draws these. */
+
+  var meaningDatabase = {};
+  var meaningReady = false;
+  var examDatabase = {};
+  var examReady = false;
+  var examQuestionDatabase = {};
+  var examQuestionsReady = false;
+
+  function meaningOrigin(origin) {
+    return origin === "sentence" ? "sentence" : origin === "exam" ? "exam" : "spell";
+  }
+
+  function ensureExamDatabase() {
+    if (examReady) { return; }
+    examReady = true;
+    for (var level = 6; level <= MAX_AGE; level++) {
+      examDatabase[level] = parseExamPool(EXAM_DSL[level], level);
+    }
+  }
+
+  /* Build the 100 recognition questions and their 4 labels once. Plain Study
+     calls this without building the much larger reversed meaning bank. */
+  function ensureExamQuestions() {
+    if (examQuestionsReady) { return; }
+    examQuestionsReady = true;
+    ensureExamDatabase();
+    var all = [];
+    for (var level = 6; level <= MAX_AGE; level++) {
+      var entries = examDatabase[level] || [];
+      for (var i = 0; i < entries.length; i++) { all.push(entries[i]); }
+    }
+    var labels = meaningLabels(all);
+    for (var stage = 6; stage <= MAX_AGE; stage++) {
+      var pool = examDatabase[stage] || [];
+      var out = [];
+      for (var e = 0; e < pool.length; e++) {
+        var exam = pool[e];
+        var options = meaningOptions(labels, exam.zh, meaningLabelKey(exam.zh));
+        if (!options.length) {
+          warn("Exam bank: age " + stage + " entry \"" + exam.word + "\" has no distractors.");
+          continue;
+        }
+        out.push({
+          type: "meaning",
+          origin: "exam",
+          age: stage,
+          word: exam.word,
+          zh: exam.zh,
+          answer: exam.answer,
+          accept: [],
+          options: options
+        });
+      }
+      examQuestionDatabase[stage] = out;
+    }
+  }
+
+  function meaningLabelKey(text) {
+    return String(text || "").replace(/[\s，。！？；：、,.;:!?]/g, "");
+  }
+
+  function meaningLabels(pool) {
+    var seen = Object.create(null);
+    var all = [];
+    /* Bucketed by label length: a distractor of a similar length is far more plausible
+       than a random one, and scanning one bucket is far cheaper than sorting the pool. */
+    var buckets = [];
+    for (var i = 0; i < pool.length; i++) {
+      var zh = pool[i].zh;
+      if (!zh) { continue; }
+      var key = meaningLabelKey(zh);
+      if (!key || seen[key]) { continue; }
+      seen[key] = true;
+      var label = { zh: zh, key: key, len: zh.length };
+      all.push(label);
+      if (!buckets[label.len]) { buckets[label.len] = []; }
+      buckets[label.len].push(label);
+    }
+    return { all: all, buckets: buckets };
+  }
+
+  /* Three labels whose length is close to the correct one, gathered by expanding a
+     length window around it. */
+  function meaningOptions(labels, correctZh, correctKey) {
+    var target = correctZh.length;
+    var near = [];
+    for (var delta = 0; delta <= 12 && near.length < 12; delta++) {
+      for (var side = 0; side < 2; side++) {
+        if (side === 1 && delta === 0) { continue; }
+        var bucket = labels.buckets[side === 0 ? target - delta : target + delta];
+        if (!bucket) { continue; }
+        for (var b = 0; b < bucket.length && near.length < 12; b++) {
+          if (bucket[b].key !== correctKey) { near.push(bucket[b].zh); }
+        }
+      }
+    }
+    near = shuffle(near);
+    var options = [correctZh];
+    for (var c = 0; c < near.length && options.length < 4; c++) {
+      options.push(near[c]);
+    }
+    return options.length === 4 ? shuffle(options) : [];
+  }
+
+  function ensureMeaningDatabase() {
+    if (meaningReady) { return; }
+    meaningReady = true;
+    ensureExamQuestions();
+    for (var level = 6; level <= MAX_AGE; level++) {
+      var pool = wordDatabase[level] || [];
+      var examPool = examDatabase[level] || [];
+      /* Exam labels join the distractor pool, so a recognition question can offer
+         another word's label instead of a sentence translation. */
+      var labels = meaningLabels(pool.concat(examPool));
+      var origin = level <= 12 ? "spell" : "sentence";
+      var usedAnswers = Object.create(null);
+      var out = [];
+      for (var i = 0; i < pool.length; i++) {
+        var source = pool[i];
+        if (!source.zh || !source.answer) { continue; }
+        /* One question per word: a duplicate answer would share one mistake counter. */
+        var identity = normalizeAnswer(source.answer);
+        if (!identity || usedAnswers[identity]) { continue; }
+        var options = meaningOptions(labels, source.zh, meaningLabelKey(source.zh));
+        if (!options.length) { continue; }
+        usedAnswers[identity] = true;
+        out.push({
+          type: "meaning",
+          origin: origin,
+          age: level,
+          word: "",
+          zh: source.zh,
+          answer: source.answer,
+          accept: [],
+          options: options
+        });
+      }
+      /* Exam-only words keep the English prompt and ask for its Chinese label.
+         They are already missing from the typed bank, so their answers cannot
+         share a mistake counter with a spelling question. */
+      var examQuestions = examQuestionDatabase[level] || [];
+      for (var x = 0; x < examQuestions.length; x++) {
+        var examQuestion = examQuestions[x];
+        var examIdentity = normalizeAnswer(examQuestion.answer);
+        if (!examIdentity || usedAnswers[examIdentity]) { continue; }
+        usedAnswers[examIdentity] = true;
+        out.push(examQuestion);
+      }
+      meaningDatabase[level] = out;
+      if (!out.length) { warn("Meaning bank: age " + level + " has no questions."); }
+    }
+  }
+
+  /* Ages 6-18 are asked for meaning in a Challenge; ages 1-5 stay picture questions. */
+  function quizPoolFor(age) {
+    if (age >= 6) {
+      ensureMeaningDatabase();
+      if (meaningDatabase[age] && meaningDatabase[age].length) { return meaningDatabase[age]; }
+    }
+    return wordDatabase[age] || wordDatabase[1] || [];
+  }
+
+  function shuffledLabels(source) {
+    return shuffle((source.options || []).slice(0, 4));
   }
 
   var wordDatabase = {};
@@ -3235,6 +3492,17 @@
   }
 
   /* ================= Study mode ================= */
+  /* The original bank keeps its typed question; the curated exam words are
+     recognition-only, so they join the same stage pool as meaning questions. */
+  function studyPoolFor(age) {
+    if (age < 6) { return wordDatabase[age] || wordDatabase[1] || []; }
+    ensureExamQuestions();
+    var pool = (wordDatabase[age] || []).slice();
+    var exam = examQuestionDatabase[age] || [];
+    for (var i = 0; i < exam.length; i++) { pool.push(exam[i]); }
+    return pool.length ? pool : (wordDatabase[age] || wordDatabase[1] || []);
+  }
+
   function createStudyQuestion(seedPool) {
     var source;
     if (seedPool && seedPool.length) {
@@ -3246,7 +3514,7 @@
         }
       }
     } else {
-      var pool = wordDatabase[state.currentAge] || wordDatabase[1];
+      var pool = studyPoolFor(state.currentAge);
       source = pickRandom(pool);
     }
     var question = {
@@ -3262,6 +3530,10 @@
       var picked = shuffledEmojiOptions(source);
       question.options = picked.options;
       question.optionWords = picked.optionWords;
+    } else if (source.type === "meaning") {
+      question.options = shuffledLabels(source);
+      question.origin = meaningOrigin(source.origin);
+      question.age = source.age;
     }
     return question;
   }
@@ -3412,6 +3684,22 @@
         '<div class="option-grid">' + optionHtml + '</div>' +
         '<div class="feedback" id="studyFeedback" aria-live="polite"></div>' +
         '<div class="definition-slot" id="studyDefinition" hidden></div>';
+    } else if (q.type === "meaning") {
+      var meaningHtml = "";
+      var labels = q.options || [];
+      for (var m = 0; m < labels.length; m++) {
+        meaningHtml += meaningOptionHtml("study-meaning", labels[m]);
+      }
+      body =
+        '<p class="prompt-label">' + esc(t(q.origin === "sentence" ? "chooseTranslation" : "chooseMeaning")) + '</p>' +
+        '<div class="word-row">' +
+          '<div class="' + (q.origin === "sentence" ? "prompt-en" : "word-xl") + '">' + esc(q.answer) + '</div>' +
+          '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(q.answer) + '" ' +
+            'aria-label="' + esc(t("hearAnswer")) + '">▶ ' + esc(t("hearAnswerBtn")) + '</button>' +
+        '</div>' +
+        '<div class="option-grid' + (q.origin === "sentence" ? " is-text" : "") + '">' + meaningHtml + '</div>' +
+        '<div class="feedback" id="studyFeedback" aria-live="polite"></div>' +
+        '<div class="definition-slot" id="studyDefinition" hidden></div>';
     } else {
       var label = q.type === "spell" ? t("writeInEnglish") : t("translateSentence");
       body =
@@ -3448,6 +3736,9 @@
     if (q.type === "emoji") {
       focusView("study:" + studyState.qid, '[data-action="study-emoji"]');
       speak(q.word);
+    } else if (q.type === "meaning") {
+      focusView("study:" + studyState.qid, '[data-action="study-meaning"]');
+      speak(q.answer);
     } else {
       focusView("study:" + studyState.qid, "#studyInput");
     }
@@ -3469,7 +3760,7 @@
   function submitStudy() {
     if (!studyState || studyState.correct || quizSession) { return; }
     var q = studyState.question;
-    if (!q || q.type === "emoji") { return; }
+    if (!q || q.type === "emoji" || q.type === "meaning") { return; }
     var input = $("#studyInput");
     if (!input) { return; }
     var feedback = $("#studyFeedback");
@@ -3546,6 +3837,40 @@
     }
     updateStudyStatus();
   }
+
+  function handleStudyMeaning(button) {
+    if (!studyState || studyState.correct || !button) { return; }
+    var q = studyState.question;
+    if (!q || q.type !== "meaning") { return; }
+    var value = button.getAttribute("data-value") || "";
+    var feedback = $("#studyFeedback");
+    var correct = value === q.zh;
+    recordMistake(q, correct);
+    recordStudyAnswer(q, correct);
+
+    if (correct) {
+      studyState.correct = true;
+      button.classList.add("is-correct");
+      var options = document.querySelectorAll('[data-action="study-meaning"]');
+      for (var i = 0; i < options.length; i++) { options[i].disabled = true; }
+      if (feedback) {
+        feedback.className = "feedback is-good";
+        feedback.textContent = t("awesome");
+      }
+      showStudyDefinition(q, studyState.qid);
+      var nextBtn = $('[data-action="new-word"]');
+      if (nextBtn) { nextBtn.focus(); }
+    } else {
+      button.classList.remove("shake");
+      void button.offsetWidth;
+      button.classList.add("shake");
+      if (feedback) {
+        feedback.className = "feedback is-bad";
+        feedback.textContent = t("notThatTryAgain");
+      }
+    }
+    updateStudyStatus();
+  }
   /* ================= Challenge quiz ================= */
   function copyQuestionForQuiz(source) {
     var copy = {
@@ -3561,6 +3886,10 @@
       var quizPicked = shuffledEmojiOptions(source);
       copy.options = quizPicked.options;
       copy.optionWords = quizPicked.optionWords;
+    } else if (source.type === "meaning") {
+      copy.options = shuffledLabels(source);
+      copy.origin = meaningOrigin(source.origin);
+      copy.age = source.age;
     }
     return copy;
   }
@@ -3619,20 +3948,20 @@
     var youngerAges = [];
     var i;
     for (i = 1; i < age; i++) {
-      if (wordDatabase[i] && wordDatabase[i].length) { youngerAges.push(i); }
+      if (quizPoolFor(i).length) { youngerAges.push(i); }
     }
     if (!youngerAges.length) { youngerAges.push(1); }
     youngerAges = shuffle(youngerAges);
     var bags = {};
     for (i = 0; i < youngerAges.length; i++) {
-      bags[youngerAges[i]] = shuffle(wordDatabase[youngerAges[i]]);
+      bags[youngerAges[i]] = shuffle(quizPoolFor(youngerAges[i]));
     }
     var picks = [];
     var spins = 0;
     while (picks.length < need && spins < 400) {
       var sourceAge = youngerAges[spins % youngerAges.length];
       spins += 1;
-      if (!bags[sourceAge].length) { bags[sourceAge] = shuffle(wordDatabase[sourceAge]); }
+      if (!bags[sourceAge].length) { bags[sourceAge] = shuffle(quizPoolFor(sourceAge)); }
       var candidate = bags[sourceAge].shift();
       var key = questionKey(candidate);
       if (used[key]) { continue; }
@@ -3642,7 +3971,7 @@
     if (picks.length < need) {
       var leftovers = [];
       for (i = 0; i < youngerAges.length; i++) {
-        leftovers = leftovers.concat(shuffle(wordDatabase[youngerAges[i]]));
+        leftovers = leftovers.concat(shuffle(quizPoolFor(youngerAges[i])));
       }
       for (i = 0; i < leftovers.length && picks.length < need; i++) {
         var leftoverKey = questionKey(leftovers[i]);
@@ -3656,7 +3985,7 @@
 
   function buildQuizQuestions() {
     var age = state.currentAge;
-    var current = wordDatabase[age] || wordDatabase[1];
+    var current = quizPoolFor(age);
     var plan = quizPlan(age);
     var total = plan.total;
     var currentCount = Math.min(plan.current, current.length);
@@ -3727,6 +4056,20 @@
             'aria-label="' + esc(t("hearWord", q.word)) + '">▶ ' + esc(t("hearWordBtn")) + '</button>' +
         '</div>' +
         '<div class="option-grid">' + optionHtml + '</div>';
+    } else if (q.type === "meaning") {
+      var meaningHtml = "";
+      var labels = q.options || [];
+      for (var m = 0; m < labels.length; m++) {
+        meaningHtml += meaningOptionHtml("quiz-meaning", labels[m]);
+      }
+      body =
+        '<p class="prompt-label">' + esc(t(q.origin === "sentence" ? "chooseTranslation" : "chooseMeaning")) + '</p>' +
+        '<div class="word-row">' +
+          '<div class="' + (q.origin === "sentence" ? "prompt-en" : "word-xl") + '">' + esc(q.answer) + '</div>' +
+          '<button type="button" class="audio-btn" data-action="speak" data-speak="' + esc(q.answer) + '" ' +
+            'aria-label="' + esc(t("hearAnswer")) + '">▶ ' + esc(t("hearAnswerBtn")) + '</button>' +
+        '</div>' +
+        '<div class="option-grid' + (q.origin === "sentence" ? " is-text" : "") + '">' + meaningHtml + '</div>';
     } else {
       var label = q.type === "spell" ? t("writeInEnglish") : t("translateSentence");
       body =
@@ -3767,6 +4110,9 @@
     if (q.type === "emoji") {
       focusView("quiz:" + session.index, '[data-action="quiz-emoji"]');
       speak(q.word);
+    } else if (q.type === "meaning") {
+      focusView("quiz:" + session.index, '[data-action="quiz-meaning"]');
+      speak(q.answer);
     } else {
       focusView("quiz:" + session.index, "#quizInput");
     }
@@ -3791,7 +4137,8 @@
         feedback.innerHTML = esc(t("correct")) + (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
       } else {
         feedback.className = "feedback is-bad";
-        feedback.innerHTML = esc(t(q.type === "sentence" ? "notQuiteAnswer" : "wrongAnswer")) + ' <span class="answer">' + esc(q.answer) + '</span>' +
+        feedback.innerHTML = esc(t(q.type === "sentence" ? "notQuiteAnswer" : "wrongAnswer")) +
+          ' <span class="answer">' + esc(q.type === "meaning" ? q.zh : q.answer) + '</span>' +
           (q.type === "emoji" ? "" : " " + answerButtonHtml(q.answer));
       }
     }
@@ -3827,10 +4174,34 @@
     completeQuizAnswerUI(q, correct);
   }
 
+  function handleQuizMeaning(button) {
+    if (!quizSession || quizSession.answered || !button) { return; }
+    var q = quizSession.questions[quizSession.index];
+    if (!q || q.type !== "meaning") { return; }
+    var value = button.getAttribute("data-value") || "";
+    var correct = value === q.zh;
+
+    quizSession.answered = true;
+    quizSession.responses[quizSession.index] = value;
+    if (correct) { quizSession.score += 1; }
+    recordMistake(q, correct);
+
+    var options = document.querySelectorAll('[data-action="quiz-meaning"]');
+    for (var i = 0; i < options.length; i++) {
+      options[i].disabled = true;
+      if (options[i].getAttribute("data-value") === q.zh) {
+        options[i].classList.add("is-correct");
+      } else if (options[i] === button) {
+        options[i].classList.add("is-wrong");
+      }
+    }
+    completeQuizAnswerUI(q, correct);
+  }
+
   function submitQuiz() {
     if (!quizSession || quizSession.answered) { return; }
     var q = quizSession.questions[quizSession.index];
-    if (!q || q.type === "emoji") { return; }
+    if (!q || q.type === "emoji" || q.type === "meaning") { return; }
     var input = $("#quizInput");
     if (!input) { return; }
     var value = input.value;
@@ -3887,7 +4258,9 @@
     for (var i = 0; i < session.questions.length; i++) {
       var q = session.questions[i];
       var given = session.responses[i] == null ? "" : session.responses[i];
-      var correct = q.type === "emoji" ? given === q.answer : isAnswerCorrect(q, given);
+      var correct = q.type === "emoji" ? given === q.answer
+        : q.type === "meaning" ? given === q.zh
+        : isAnswerCorrect(q, given);
       items.push({ question: q, given: given, correct: correct });
     }
     resultSeq += 1;
@@ -3968,6 +4341,7 @@
     var given = String(item.given == null ? "" : item.given).trim();
     if (!given) { return "blank"; }
     if (question.type === "emoji") { return "picture"; }
+    if (question.type === "meaning") { return "unknown"; }
     var expected = normalizeAnswer(question.answer);
     var actual = normalizeAnswer(given);
     if (!expected || !actual) { return expected ? "blank" : "unknown"; }
@@ -4005,7 +4379,7 @@
   function summarizeResultItems(items) {
     var types = {};
     var errors = {};
-    var typeOrder = ["emoji", "spell", "sentence"];
+    var typeOrder = ["emoji", "meaning", "spell", "sentence"];
     var errorOrder = ["picture", "spelling", "nearWord", "missing", "extra", "mixed", "wordOrder", "unknown", "blank"];
     var nearKinds = { spelling: true, nearWord: true, missing: true, extra: true, mixed: true, wordOrder: true };
     var wrongCount = 0;
@@ -4099,7 +4473,7 @@
       var type = summary.typeList[i];
       var stat = summary.types[type];
       var percent = stat.total ? Math.round(stat.correct * 100 / stat.total) : 0;
-      var label = t(type === "emoji" ? "typeEmoji" : (type === "spell" ? "typeSpell" : "typeSentence"));
+      var label = questionTypeLabel(type);
       typeHtml += '<div class="analysis-type">' +
         '<div class="analysis-type-top"><span>' + esc(label) + '</span><strong>' + percent + '%</strong></div>' +
         '<div class="analysis-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '" ' +
@@ -4142,15 +4516,16 @@
       var q = item.question;
       var kind = item.correct ? "" : classifyResultItem(item);
       if (!item.correct) { wrongCount += 1; }
-      var prompt = q.type === "emoji" ? q.word : q.zh;
-      var promptAttr = q.type === "emoji" ? "" : ' lang="zh-CN"';
-      var typeLabel = t(q.type === "emoji" ? "typeEmoji" : (q.type === "spell" ? "typeSpell" : "typeSentence"));
+      var prompt = q.type === "emoji" ? q.word : q.type === "meaning" ? q.answer : q.zh;
+      var promptAttr = q.type === "emoji" || q.type === "meaning" ? "" : ' lang="zh-CN"';
+      var typeLabel = questionTypeLabel(q.type);
       var given = String(item.given == null || item.given === "" ? "—" : item.given);
       var spoken = q.type === "emoji" ? q.word : q.answer;
-      var showDiff = !item.correct && q.type !== "emoji" && String(item.given || "").trim();
+      var expected = q.type === "meaning" ? q.zh : q.answer;
+      var showDiff = !item.correct && q.type !== "emoji" && q.type !== "meaning" && String(item.given || "").trim();
       if (showDiff) { hasDiff = true; }
       var givenHtml = showDiff ? answerDiffHtml(item.given, q.answer, "given") : esc(given);
-      var correctHtml = showDiff ? answerDiffHtml(item.given, q.answer, "correct") : esc(q.answer);
+      var correctHtml = showDiff ? answerDiffHtml(item.given, q.answer, "correct") : esc(expected);
       listHtml +=
         '<li class="result-item ' + (item.correct ? "is-correct" : "is-wrong") + '">' +
           '<div class="result-top">' +
@@ -4347,12 +4722,25 @@
     return ttsAudio;
   }
 
+  /* The TTS Worker rejects anything outside [a-z' -], so strip punctuation and
+     collapse whitespace before building the URL. Sentence answers end in . ! ? */
+  function ttsText(text) {
+    return String(text || "")
+      .toLowerCase()
+      .replace(/[^a-z' -]+/g, " ")
+      .replace(/^[^a-z]+/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   function playTtsAudio(text) {
     try {
+      var clean = ttsText(text);
+      if (!clean) { return; }
       var audio = ttsAudioElement();
       if (!audio) { return; }
       audio.pause();
-      audio.src = TTS_API + encodeURIComponent(text);
+      audio.src = TTS_API + encodeURIComponent(clean);
       var played = audio.play();
       if (played && played.catch) { played.catch(function () {}); }
     } catch (err) { /* speech stays optional when TTS is unavailable */ }
@@ -4419,7 +4807,8 @@
      to the API, because cleaning them up would query a different word. */
   function definitionWord(question) {
     if (!question) { return ""; }
-    var raw = question.type === "emoji" ? question.word : (question.type === "spell" ? question.answer : "");
+    var raw = question.type === "emoji" ? question.word
+      : (question.type === "spell" || question.type === "meaning") ? question.answer : "";
     var word = String(raw || "").trim().toLowerCase();
     if (!word || word.indexOf(" ") > -1) { return ""; }
     var cleaned = word.replace(/[^a-z'-]/g, "");
@@ -4770,7 +5159,9 @@
       case "new-word": newStudyQuestion(); break;
       case "study-check": submitStudy(); break;
       case "study-emoji": handleStudyEmoji(element); break;
+      case "study-meaning": handleStudyMeaning(element); break;
       case "quiz-emoji": handleQuizEmoji(element); break;
+      case "quiz-meaning": handleQuizMeaning(element); break;
       case "quiz-check": submitQuiz(); break;
       case "quiz-next": nextQuizQuestion(); break;
       case "quiz-exit": requestExitQuiz(); break;
