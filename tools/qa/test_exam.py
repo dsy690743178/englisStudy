@@ -1,4 +1,4 @@
-"""The curated exam-word pilot: recognition-only questions at stages 12-18.
+"""The curated exam-word bank: recognition-only questions at stages 12-18.
 
 These tests pin the content contract, not the exact word list: every exam entry
 is a meaning question with four Chinese labels, the English word is the prompt,
@@ -27,9 +27,9 @@ def first_exam(app):
     return exam_entries(app)[0]
 
 
-def test_the_pilot_has_100_unique_recognition_questions(app):
+def test_the_exam_bank_has_900_unique_recognition_questions(app):
     reply = app.call("examBank")
-    assert reply["total"] == 100
+    assert reply["total"] == 900
     assert [level["age"] for level in reply["levels"]] == EXAM_AGES
     words = set()
     labels = set()
@@ -49,7 +49,7 @@ def test_the_pilot_has_100_unique_recognition_questions(app):
             assert entry["answer"] not in options, "exam %r leaked English into labels" % entry["word"]
             words.add(entry["word"])
             labels.add(entry["zh"])
-    assert len(words) == 100
+    assert len(words) == 900
 
 
 def test_exam_words_never_enter_the_typed_bank(app):

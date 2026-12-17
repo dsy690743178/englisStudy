@@ -44,6 +44,25 @@ american britain british england english london christ christian christmas
 bible marxist negro
 """.split())
 
+# Proper nouns and calendar/number words are not exam vocabulary even though
+# WordNet lists them as nouns. Months, countries, nationalities, continents,
+# royalty and spelled-out numbers all leak past the POS filter without this.
+PROPER_NOUNS = set("""
+january february march april june july august september october november december
+america american china chinese britain british england english france french
+germany german japan japanese india indian russia russian italy italian spain
+spanish portugal portuguese greece greek rome roman egypt egyptian africa african
+asia asian europe european australia australian canada canadian korea korean
+brazil brazilian mexico mexican arab arabia arabic israel israeli turkey turkish
+london paris berlin moscow
+king queen prince princess duke duchess emperor empress tsar
+eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen
+twenty thirty forty fifty sixty seventy eighty ninety
+monday tuesday wednesday thursday friday saturday sunday
+catholic jewish muslim islam buddhist hindu protestant jesus
+scotland scottish ireland irish wales welsh dutch swiss
+""".split())
+
 MIN_RANK = 150
 
 
@@ -53,16 +72,24 @@ def content_parts(wordnet: sources.WordNet, word: str) -> set[str]:
 
 
 def pilot_gloss(row: dict) -> str:
-    """One short Chinese label for a pilot question, or '' if unusable."""
+    """One short Chinese label for a pilot question, or '' if unusable.
+
+    Takes the first usable sense, which is the primary meaning. Single-character
+    labels (点/线/人) are kept: skipping them used to push polysemous words onto a
+    wrong longer segment (点 -> 小数点, 线 -> 电线). Segments still carrying a
+    bracket or a space (委托(托付, 计] 因特网) are rejected outright.
+    """
     raw = first_zh(row)
     for part in re.split(r"[，,；;、/]", raw):
         part = part.strip(" .()（）[]【】")
         part = re.sub(r"^(?:[a-z]+\.\s*)+", "", part, flags=re.I).strip()
-        if not part or len(part) < 2 or len(part) > 14:
+        if not part or len(part) > 8:
             continue
         if "..." in part or "…" in part:
             continue
         if re.search(r"[A-Za-z]{2,}", part):
+            continue
+        if re.search(r"[()\[\]（）【】\s]", part):
             continue
         return part
     return ""
@@ -143,7 +170,7 @@ def main() -> int:
 
     usable: list[tuple[int, str, dict, str]] = []
     for word, row in missing.items():
-        if word in STOPWORDS or len(word) < 3:
+        if word in STOPWORDS or word in PROPER_NOUNS or len(word) < 3:
             continue
         rank = best_rank(row)
         if rank < MIN_RANK:

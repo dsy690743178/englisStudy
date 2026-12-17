@@ -3,8 +3,15 @@
     python tools/build/build_exam.py --report    # preview only, changes nothing
     python tools/build/build_exam.py --inject    # rewrite EXAM_DSL in index.html
 
-The input is hand-curated, not generated: tools/build/curated/exam_pilot.txt.
-Each line is ``age|word|chinese-label|tags``. The tags are documentation only.
+The frozen word list is tools/build/curated/exam_pilot.txt. Each line is
+``age|word|chinese-label|tags``. The tags are documentation only.
+
+To grow the list, ``--generate`` re-selects the highest-frequency missing words
+from ECDICT and rewrites ``exam_pilot.txt``; labels already written there are
+preserved (so hand fixes survive a re-run), ``curated/exam_exclusions.txt`` words
+are never picked, and Chinese labels are kept globally unique. ``--report`` and
+``--inject`` only ever read the frozen list, never the DSL, so the build stays
+idempotent.
 
 These words are recognition-only: they become ``meaning`` questions whose English
 word is the prompt and whose answer is one of four Chinese labels. They never
@@ -21,9 +28,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 INDEX = ROOT / "index.html"
 CURATED = ROOT / "tools" / "build" / "curated" / "exam_pilot.txt"
+EXCLUSIONS = ROOT / "tools" / "build" / "curated" / "exam_exclusions.txt"
 
 WORD_RE = re.compile(r"[a-z]+(?:-[a-z]+)*\Z")
 DSL_SEPARATORS = re.compile(r"[|;~]")
+
+# Ages the exam words are spread across (recognition questions live at 12-18).
+AGE_BANDS = list(range(12, 19))
+DEFAULT_TARGET = 900
 
 
 def load_dsl_object(name: str, html: str):
@@ -107,15 +119,137 @@ def render_block(entries: list[tuple[int, str, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def read_exclusions() -> set[str]:
+    if not EXCLUSIONS.is_file():
+        return set()
+    words = set()
+    for raw in EXCLUSIONS.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        words.add(line.lower())
+    return words
+
+
+def norm_label(zh: str) -> str:
+    """The dedupe key for a Chinese label: no whitespace, no trailing marks."""
+    return re.sub(r"[\s.。．、,，;；:：!！?？~]+", "", zh)
+
+
+def generate_entries(html: str, target: int) -> list[tuple[int, str, str, str]]:
+    """Pick the highest-frequency missing words, newest labels auto-filled.
+
+    Labels already present in ``exam_pilot.txt`` win over the auto gloss, so a
+    hand fix survives every re-run. Words in ``exam_exclusions.txt`` are never
+    picked. Labels stay globally unique because a recognition question whose
+    label collides with another would offer two identical options.
+    """
+    import build_dict
+    import exam_coverage as cov
+    import sources
+
+    bank = bank_direct_words(html)
+    proxy = cov.proxy_words()
+    missing = {w: r for w, r in proxy.items() if w not in bank}
+    wordnet = sources.WordNet()
+
+    candidates: list[tuple[int, str, dict, str]] = []
+    for word, row in missing.items():
+        if word in cov.STOPWORDS or word in cov.PROPER_NOUNS or len(word) < 3:
+            continue
+        rank = cov.best_rank(row)
+        if rank < cov.MIN_RANK:
+            continue
+        if not cov.content_parts(wordnet, word):
+            continue
+        auto = cov.pilot_gloss(row)
+        if not auto:
+            continue
+        candidates.append((rank, word, row, auto))
+    candidates.sort(key=lambda item: (item[0], item[1]))
+
+    preserved = {word: zh for _age, word, zh in read_curated()}
+    exclusions = read_exclusions()
+    used_labels: set[str] = set()
+    picked: list[tuple[int, str, str, dict]] = []
+
+    # Reserve the words already in the list first so their hand-picked labels are
+    # never displaced by a higher-ranked auto label.
+    reserved = set()
+    for rank, word, row, auto in candidates:
+        if word not in preserved or word in exclusions:
+            continue
+        zh = preserved[word]
+        key = norm_label(zh)
+        if not zh or key in used_labels:
+            continue
+        used_labels.add(key)
+        picked.append((rank, word, zh, row))
+        reserved.add(word)
+        if len(picked) >= target:
+            break
+
+    for rank, word, row, auto in candidates:
+        if word in reserved or word in exclusions or word in preserved:
+            continue
+        zh = auto
+        key = norm_label(zh)
+        if not zh or key in used_labels:
+            continue
+        used_labels.add(key)
+        picked.append((rank, word, zh, row))
+        if len(picked) >= target:
+            break
+
+    picked.sort(key=lambda item: (item[0], item[1]))
+
+    def tags_of(row: dict) -> str:
+        return " ".join(t for t in build_dict.TAG_ORDER
+                        if t in (row.get("tag") or "").split())
+
+    entries: list[tuple[int, str, str, str]] = []
+    per_band = -(-len(picked) // len(AGE_BANDS))  # ceil division
+    for index, (rank, word, zh, row) in enumerate(picked):
+        age = AGE_BANDS[min(index // per_band, len(AGE_BANDS) - 1)]
+        entries.append((age, word, zh, tags_of(row)))
+    return entries
+
+
+def write_curated(entries: list[tuple[int, str, str, str]]) -> None:
+    lines = [
+        "# Exam vocabulary: ECDICT zk/gk/cet4 missing from the direct bank.",
+        "# Selected by frequency rank through build_exam.py --generate; labels are",
+        "# unique and hand-fixable (edits here win over the auto gloss on re-runs).",
+        "# Excluded words live in exam_exclusions.txt. Format: age|word|zh|tags",
+    ]
+    for age, word, zh, tags in entries:
+        tail = ("|" + tags) if tags else ""
+        lines.append("%d|%s|%s%s" % (age, word, zh, tail))
+    CURATED.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", action="store_true", help="print what would change")
     parser.add_argument("--inject", action="store_true", help="write EXAM_DSL into index.html")
+    parser.add_argument("--generate", action="store_true",
+                        help="re-select exam_pilot.txt from ECDICT (labels already in the file win)")
+    parser.add_argument("--target", type=int, default=DEFAULT_TARGET,
+                        help="how many words --generate should aim for (default %d)" % DEFAULT_TARGET)
     args = parser.parse_args()
-    if not args.report and not args.inject:
-        parser.error("choose --report or --inject")
+    if not args.report and not args.inject and not args.generate:
+        parser.error("choose --report, --inject or --generate")
 
     html = INDEX.read_text(encoding="utf-8")
+
+    if args.generate:
+        before = {word for _age, word, _zh in read_curated()} if CURATED.is_file() else set()
+        entries = generate_entries(html, args.target)
+        write_curated(entries)
+        after = {word for _age, word, _zh, _t in entries}
+        print("regenerated %s: %d words (%d kept, %d new)" % (
+            CURATED.name, len(entries), len(after & before), len(after - before)))
+
     entries = read_curated()
     bank = bank_direct_words(html)
 
@@ -130,8 +264,9 @@ def main() -> int:
         len(entries), ", ".join(str(age) for age in sorted(stages))))
     for age in sorted(stages):
         words = stages[age]
-        print("  age %-2d %2d words: %s" % (
-            age, len(words), ", ".join(word for word, _zh in words)))
+        print("  age %-2d %3d words: %s" % (
+            age, len(words), ", ".join(word for word, _zh in words[:8]) +
+            (" ..." if len(words) > 8 else "")))
 
     if args.inject:
         pattern = re.compile(r"  var EXAM_DSL = \{.*?\n  \};\n", re.S)

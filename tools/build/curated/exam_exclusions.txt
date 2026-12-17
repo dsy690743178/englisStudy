@@ -1,0 +1,26 @@
+# Words the exam-word generator must never emit, one per line.
+# Minimal on purpose: the frequency/POS/stopword filters already drop most
+# grammar words. What is left are the words the 100-word pilot rejected by hand
+# because their first ECDICT sense is not a teachable single meaning, they are
+# discourse/quantifier words, proper nouns, or a British-spelling duplicate.
+# Editing this file changes what build_exam.py --generate picks on the next run;
+# the frozen word list keeps its own labels and is never re-labeled from here.
+away
+lot
+little
+second
+someone
+god
+third
+used
+sir
+european
+europe
+republican
+twenty
+programme
+lord
+least
+better
+let
+soviet
